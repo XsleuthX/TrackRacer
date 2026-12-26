@@ -2261,6 +2261,119 @@ body:has(#gl[data-cut=double]) :is(#viewTools,#freeMove){visibility:hidden}
 .extras36{font-size:.93em;color:#ffcd58;margin-top:.17em}
 @media(max-aspect-ratio:1/1){.reel36 .stripStage{height:min(133vw,calc(96dvh - 183px))}.reel36 header{gap:4px}.info36{font-size:clamp(13px,4cqw,18px)}.face36 .portrait{width:38cqw}.live36 span,.live36 b{font-size:12px}}
 @media(max-height:490px) and (orientation:landscape){.take36{grid-template-columns:65% 35%;grid-template-rows:100%}.face36{display:none}.slate36{border:0;border-left:4px solid var(--paint);align-items:center;padding:0 8px;overflow:auto}.info36{padding:0}.info36 strong{font-size:min(14cqh,5cqw)}.reel36 .frames button{height:26px;min-height:26px}.apex .reel36{width:94vw}.reel36 .stripStage{height:calc(96dvh - 163px)}}
+/* Paddock Post • after the flag */
+.apex #resultsOverlay{background:radial-gradient(ellipse at 50% -10%,#513525aa,transparent 65%),repeating-linear-gradient(-64deg,#ffffff04 0 1px,transparent 1px 6px),#101113f9;backdrop-filter:none}
+.apex #results{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;width:min(810px,100%);height:min(690px,100%);padding:0;overflow:hidden;color:var(--paper);text-align:left;background:#19191a;box-shadow:0 20px 70px #08080877;border:1px solid #574d41;container-type:inline-size}
+#results [hidden]{display:none!important}
+.mast39{padding:17px 3% 14px;background:repeating-conic-gradient(#f7e4c526 0 25%,transparent 0 50%) right top/24px 24px no-repeat,#1c1d20;position:relative;isolation:isolate}
+.mast39:before{content:'';position:absolute;inset:0 0 0 71%;background:repeating-conic-gradient(#faedcc24 0 25%,transparent 0 50%) center/28px 28px;mask-image:linear-gradient(100deg,transparent,#000);z-index:-1}
+.mast39>div{display:flex;gap:14px;align-items:center;justify-content:space-between;font:700 clamp(12px,2cqw,16px)/1.1 var(--cond);letter-spacing:.09em;text-transform:uppercase}
+#venue39{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--taxi)}
+#issue39{flex:none;background:#1c1d20;padding:3px}
+.apex #results h2{font:italic 400 clamp(30px,7cqw,56px)/1 var(--disp);letter-spacing:.02em;color:var(--paper);margin:5px 0 0;background:none;text-transform:uppercase}
+#tabs39,#actions39{display:flex;gap:3px;background:#141417}
+#results :is(#tabs39,#actions39,.links39) button{cursor:pointer;min-width:0;padding:6px 10px;min-height:44px;text-transform:uppercase;border:0;background:#303033;color:var(--paper);font:700 clamp(14px,2.4cqw,18px)/1.05 var(--cond);letter-spacing:.045em;flex:1}
+#results #tabs39 [aria-selected=true]{background:var(--taxi);color:#151518;box-shadow:inset 0 -4px #ea4a29}
+#results #tabs39 button:hover,#results .links39 button:hover,#actions39 button:hover{filter:brightness(1.2)}
+#results button:focus-visible{outline:2px solid white;outline-offset:-4px}
+#actions39{padding:12px 2.5%;gap:10px;border-top:1px solid #52453a}
+#results #actions39 button{min-height:50px;font:italic 400 clamp(18px,4cqw,26px)/1 var(--disp);background:#f7e5c4;color:#191a1c;letter-spacing:.025em}
+#results #actions39 #watch39{background:#ce311b;color:#fff4d9;flex:1.45}
+#pages39{overflow:auto;min-height:0;min-width:0;padding:2.5%;scrollbar-color:#ecaf42 #181818;scrollbar-width:thin;overscroll-behavior:contain}
+#pages39:focus-visible{outline:1px solid var(--taxi);outline-offset:-2px}
+#usaRaceReport{display:flex;flex-direction:column;min-height:100%;gap:12px}
+.cover39{flex:1;min-height:clamp(206px,31cqw,268px);position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(90deg,#171719e0,#231b1a80 56%,transparent),var(--sky39) center/cover}
+.cover39:before{content:'';position:absolute;inset:0;background:radial-gradient(#14111155 1px,transparent 1.5px) 0 0/4px 4px,linear-gradient(115deg,transparent 56%,var(--paper) 56% 57%,var(--paint39,#be341f) 57% 60%,#19191b 60%);z-index:-1}
+.driver39{position:absolute;right:0;top:0;bottom:0;width:43%;clip-path:polygon(29% 0,100% 0,100% 100%,0% 100%);background:var(--paint39);overflow:hidden}
+.driver39 .portrait{position:absolute;width:100%;left:0;top:50%;transform:translateY(-50%)}
+.cover39 canvas{position:absolute;width:44%;left:33%;bottom:-1%;filter:drop-shadow(4px 6px 0 #1b11158a);transform:rotate(-6deg)}
+.copy39{position:absolute;inset:0 auto 0 4%;width:52%;display:flex;flex-direction:column;justify-content:center;align-items:start;text-transform:uppercase;font:700 clamp(14px,2.4cqw,21px)/1.1 var(--cond);text-shadow:1px 2px #131314;z-index:2}
+.copy39>b{background:var(--taxi);color:#1c1917;padding:5px 10px;letter-spacing:.09em;transform:skew(-10deg);text-shadow:none}
+.copy39 strong{font:italic 400 clamp(24px,min(13cqw,calc(74cqw / var(--letters,9))),99px)/1 var(--disp);text-shadow:3px 4px 0 #19191a;overflow-wrap:anywhere;max-width:100%;margin:7px 0}
+.copy39 small{font-size:.85em;color:#ffe0aa;letter-spacing:.06em}
+.copy39>div{margin-top:5px}
+.top39,.links39,.stats39{display:flex;gap:6px}
+.top39>div,.stats39>div{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;background:#28282b;border-top:4px solid var(--paint39);padding:10px 6px 10px 12px}
+.top39 b{grid-row:1/3;font:italic 400 clamp(26px,5cqw,44px)/1 var(--disp);color:var(--taxi)}
+.top39 strong,.stats39 b{font:700 clamp(15px,3cqw,23px)/1 var(--cond)}
+.top39 small,.stats39 small{font:600 14px/1.3 var(--cond);color:#c7bea8;text-transform:uppercase}
+#results .links39 button{font-size:clamp(12px,2.2cqw,16px);letter-spacing:.025em;background:#222326;border:1px solid #544f45}
+#results #podium,#results #champBox{margin:0;width:100%;max-width:none}
+#results :is(.pod-row,.champ-row){border-radius:0;background:#26272a;box-shadow:none}
+#results :is(.pod-row,.champ-row) .sw{border-radius:0;width:8px;height:26px}
+#results :is(.pod-row,.champ-row) .meta{font:600 14px/1.15 var(--cond);color:#c8c1b3}
+#results .pod-row{padding:7px 12px}
+#results .photoKey,#results .champ-h{padding:4px 0 10px;color:#e8dabe;font:600 15px/1.2 var(--cond);letter-spacing:.035em}
+#results .awards27{background:var(--paper);padding:10px;margin:0}
+#results .stats39{margin-top:10px;display:grid;grid-template-columns:1fr 1fr}
+#results .stats39>div{display:block;border:0;padding:10px}
+.stats39 small{display:block;color:var(--taxi);margin-bottom:4px}
+#results .back28{min-height:40px!important}
+
+@container(max-width:550px){
+ .mast39{padding:12px 4%}
+ .mast39>div{gap:6px;letter-spacing:.03em}
+ #actions39{gap:5px;padding:9px}
+ #usaRaceReport{gap:8px}
+ .cover39{min-height:226px;max-height:97cqw}
+ .driver39{width:61%;bottom:18%;clip-path:polygon(33% 0,100% 0,100% 100%,0% 100%)}
+ .driver39 .portrait{width:128%;left:-9%;top:48%}
+ .copy39{justify-content:start;top:9%;width:50%}
+ .copy39 small{max-width:80%}
+ .copy39>div{font-size:13px}
+ .cover39 canvas{width:71%;left:25%;bottom:0}
+ .top39>div{display:flex;flex-direction:column;align-items:start;padding:8px;gap:3px}
+ #results .links39{gap:4px}
+ #results .links39 button{padding:5px!important;min-height:48px}
+ #results #podium .pod-row{padding:8px}
+ #results #podium .pod-row .meta{font-size:12px}
+ #results #podium .pod-row .rk{font-size:24px;width:auto}
+ #results #podium .finishStamp{white-space:normal;text-align:right}
+ #results .stats39>div{padding:7px}
+}
+@media(max-height:550px){
+ .mast39{display:flex;justify-content:space-between;align-items:center;padding:5px 2%;gap:10px}
+ .mast39>div{display:grid;gap:1px;font-size:12px}
+ .apex #results h2{font-size:25px;margin:0;text-align:right}
+ #results #tabs39 button{min-height:36px;font-size:14px}
+ #actions39{padding:5px 1.25%}
+ #results #actions39 button{min-height:39px;font-size:20px}
+ #pages39{padding:1.25%}
+ #usaRaceReport{gap:6px}
+ .cover39{min-height:188px}
+ .copy39 strong{font-size:clamp(22px,min(10cqw,calc(74cqw / var(--letters,9))),64px)}
+ .cover39 canvas{width:37%;left:36%}
+ .top39>div{padding:5px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ .reel36 .slate36{min-height:0;overflow-y:auto;align-items:safe center}
+}
+
+
+#results :is(.top39 strong,.stats39 b,.mast39 h2,.awards27){overflow-wrap:anywhere}
+#results .stats39{grid-template-columns:repeat(2,minmax(0,1fr))}
+#results #watch39:before{content:'';display:inline-block;margin-right:.38em;border:solid transparent;border-width:.32em 0 .32em .52em;border-left-color:currentColor}
+@media(max-height:550px) and (min-width:620px){
+ #usaRaceReport{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(0,1fr);grid-template-rows:1fr auto}
+ .cover39{min-height:144px}
+ .copy39 strong{font-size:clamp(20px,min(7cqw,calc(50cqw / var(--letters,9))),53px)}
+ .copy39{font-size:14px}
+ .cover39 canvas{width:43%;left:35%}
+ .top39{flex-direction:column;gap:3px}
+ .top39>div{border:0;border-left:4px solid var(--paint39);padding:4px 7px;column-gap:8px}
+ .top39 b{font-size:29px}
+ .top39 strong{font-size:16px}
+ .top39 small{font-size:12px}
+ .links39{grid-column:1/-1}
+ #results .links39 button{min-height:37px}
+}
+@media(max-height:595px) and (max-width:390px){
+ .cover39{min-height:194px}
+ .top39>div{padding:5px}
+ .copy39{top:6%}
+}
+
+
 </style></head>
 <body class="in-setup">
 
@@ -2497,13 +2610,25 @@ body:has(#gl[data-cut=double]) :is(#viewTools,#freeMove){visibility:hidden}
 
 <!-- RESULTS OVERLAY -->
 <div class="overlay clear hidden" id="resultsOverlay">
-  <div id="results">
-    <h2 id="resTitle">CHEQUERED FLAG</h2>
-    <div id="podium"></div>
-    <div id="champBox" class="hidden"></div>
-    <button id="nextRaceBtn" class="act-btn gold hidden" style="font-size:17px; padding:14px 30px">NEXT RACE →</button>
-    <button id="againBtn" class="act-btn primary" style="font-size:17px; padding:14px 30px">RACE AGAIN</button>
+  <div id="results" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <header class="mast39">
+     <div><span id="venue39"></span><span id="issue39"></span></div>
+     <h2 id="resTitle">Race complete</h2>
+    </header>
+    <nav id="tabs39" aria-label="Race results" role="tablist"></nav>
+    <div id="pages39" tabindex="0">
+     <section id="usaRaceReport"></section>
+     <div id="podium"></div>
+     <section id="prizes39"></section>
+     <div id="champBox" class="hidden"></div>
+    </div>
+    <footer id="actions39">
+     <button id="watch39" class="filmStart">Watch highlights</button>
+     <button id="nextRaceBtn" class="hidden">Next race →</button>
+     <button id="againBtn">Race again</button>
+    </footer>
   </div>
+
 </div>
 
 <script>
@@ -9497,14 +9622,8 @@ function usaStoryEvent(kind,player,data={}){
   return ev;
 }
 function usaStoryFinish(){
-  const report=$('#usaRaceReport');if(!usaIsActive()){report?.remove();return;}
-  const j=usaJournal();j.finished=true;
-  const sorted=[...G.players].sort((a,b)=>(a.finishRank??(a.dq30?100:99))-(b.finishRank??(b.dq30?100:99))),winner=sorted.find(p=>p.finishRank===1);
-  j.headline=winner?`${winner.name} takes the chequered flag`:'The race is complete';
-  const root=report||usaMake('section','usa-race-report');root.id='usaRaceReport';root.replaceChildren();
-  root.append(usaMake('div','usa-paper-kicker','THE PADDOCK POST / '+G.track.name.toUpperCase()),usaMake('h3','',j.headline),usaMake('p','',`${G.round} rounds · ${G.players.filter(p=>p.finished&&!p.dq30).length} finishers · ${G.players.reduce((n,p)=>n+(p.spinsTotal||0),0)} spinouts`));
-  const b=usaMake('button','act-btn','Read the race journal');b.type='button';b.onclick=showUSAJournal;root.append(b);
-  if(!report)$('#podium')?.before(root);
+  const j=usaJournal(),winner=G.players.find(p=>p.finishRank===1);
+  j.finished=true;j.headline=winner?winner.name+' takes the chequered flag':'The race is complete';
 }
 function usaEventText(e){
   if(e.summary)return `${e.name} — ${e.summary}`;
@@ -10489,7 +10608,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 38</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 39</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -11290,18 +11409,86 @@ function finishFilm(){
  return f
 }
 
+// One post-race route for singles, championship rounds and restored results.
 function raceExtras(root,f){
- const reel=usaMake('button','act-btn filmStart','▶  Watch highlights');
- reel.onclick=()=>playReel(f);
- const pairs=usaMake('button','act-btn','Rivalries & circuit records');
- pairs.onclick=()=>openBook(f);
+ const driver=f.grid.find(a=>a.rank===1),champ=G.modules.championship&&G.champ;
+ const final=champ&&champ.raceIndex+1===champ.racesTotal;
+ const el=usaMake,results=$('#results'),body=$('#pages39'),nav=$('#tabs39');
+ const title=$('#resTitle'),pages=[root,$('#podium'),$('#prizes39'),$('#champBox')];
+ const names=['Recap','Finish','Awards','Season'];
+ const place=SKY31[f.track]||SKY31.usa;
+ $('#venue39').textContent=f.title;
+ $('#issue39').textContent=(champ?'Race '+(champ.raceIndex+1)+' / '+champ.racesTotal:'Single race')+'  ·  '+f.round+' rounds';
+ if(!champ)title.textContent='Race complete';
+ if(final)title.textContent=champStandings()[0].name.toUpperCase()+' — SEASON CHAMPION';
+ const hero=el('article','cover39'),copy=el('div','copy39');
+ hero.style.setProperty('--sky39','url("'+place[1]+'")');
+ if(driver){
+  const i=f.grid.indexOf(driver),n=driver.n,me=humans()[0];
+  const team=el('small','',TEAMS[n][0]+'  /  '+place[0]);
+  const result=el('strong','',driver.name);
+  result.style.setProperty('--letters',Math.max(5,Array.from(driver.name).length));
+  const stat=el('div','', 'Round '+driver.finished+'   /   +'+driver.offset+' past the line');
+  const tag=el('b','',me?.id===driver.id?'Victory':'Race winner');
+  copy.append(tag,result,team,stat);
+  const photo=el('div','driver39');photo.innerHTML=portrait(n);
+  hero.style.setProperty('--paint39',CAR_COLORS[n].css);
+  hero.append(photo,copy,printCar(driver,weathering(f.cars[i])));
+ }else{
+  copy.append(el('b','','No finishers'),el('strong','','Race over'),el('div','','All drivers disqualified'));
+  hero.append(copy)
+ }
+ const top=el('div','top39');
+ for(const a of f.grid.filter(x=>x.rank>0&&x.rank<=3).sort((a,b)=>a.rank-b.rank)){
+  const d=el('div');d.style.setProperty('--paint39',CAR_COLORS[a.n].css);
+  d.append(el('b','','P'+a.rank),el('strong','',a.name),el('small','','R'+a.finished+'   /   +'+a.offset));top.append(d)
+ }
+ const links=el('div','links39');
+ const link=(name,fn)=>{const b=el('button','',name);b.onclick=fn;links.append(b)};
+ if(driver)link('Replay podium',()=>podium24(f,'podium'));
+ link('Race journal',showUSAJournal);
+ link('Rivalries & records',()=>openBook(f));
+ root.replaceChildren(hero,top,links);
+ const ledger=awards27(f),stats=el('div','stats39');
+ const metric=(title,value)=>{const item=el('div');item.append(el('small','',title),el('b','',value));stats.append(item)};
+ if(f.best)metric('Top speed',f.grid[f.best.i].name+'  /  '+f.best.speed);
+ if(f.apex)metric('Perfect Apex',f.grid[f.apex.i].name+'  ×'+(f.apex.streak||1));
+ if(f.topTow)metric('Slipstream',f.grid[f.topTow.i].name+'  ×'+(f.topTow.streak||1));
  const leader=racePairs(f).find(x=>x.today.some(Boolean));
- const summary=usaMake('div','filmStrip');
- if(f.apex)summary.append(usaMake('div','','Apex ×'+(f.apex.streak||1)+'  /  '+apexTitle(f.apex.streak)+' · '+f.grid[f.apex.i].name));
- if(f.best)summary.append(usaMake('div','','Top speed  /  '+f.best.speed+' · '+f.grid[f.best.i].name));
- if(leader)summary.append(usaMake('div','','Passes  /  '+leader.a.name+' '+leader.score.join(' : ')+' '+leader.b.name));
- root.querySelector('.poster').after(awards27(f),summary,reel,pairs)
+ if(leader)metric('Rivalry today',leader.a.name+' '+leader.today.join(' : ')+' '+leader.b.name);
+ pages[2].replaceChildren(ledger,stats);
+ pages[1].querySelector('.photoKey').textContent='Earlier rounds win. Same round: farther past the line wins, then the racing line.';
+ const watch=$('#watch39');
+ watch.textContent='Watch highlights';watch.onclick=()=>playReel(f);
+ $('#againBtn').textContent='Race again';
+ const buttons=[];nav.replaceChildren();
+ function select(i,focus=false){
+  pages.forEach((page,k)=>{
+   page.hidden=i!==k;
+   if(!buttons[k])return;
+   buttons[k].setAttribute('aria-selected',String(i===k));
+   buttons[k].tabIndex=i===k?0:-1
+  });
+  body.scrollTop=0;
+  if(focus)buttons[i].focus({preventScroll:true})
+ }
+ pages.forEach((page,i)=>{
+  if(i===3&&!champ)return;
+  const btn=el('button','',names[i]);buttons.push(btn);btn.id='tab39-'+i;
+  btn.setAttribute('role','tab');btn.setAttribute('aria-controls',page.id);
+  page.setAttribute('role','tabpanel');page.setAttribute('aria-labelledby',btn.id);
+  btn.onclick=()=>select(i);nav.append(btn)
+ });
+ nav.onkeydown=e=>{
+  if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const n=buttons.length,i=buttons.indexOf(e.target);
+  select(e.key==='Home'?0:e.key==='End'?n-1:(i+n+(e.key==='ArrowRight'?1:-1))%n,true)
+ };
+ select(0);results.scrollTop=0;
+ watch.focus({preventScroll:true})
 }
+
 function openBook(f){
  readArchive();
  const d=usaMake('dialog','usa-journal fightBook');d.setAttribute('aria-label','Rivalries and records');
@@ -11681,14 +11868,14 @@ function action36(canvas,f,s,m,track,mode,readout){
  }
 }
 
-function playReel(f){
+function playReel(f,automatic=false){
  if(reeling36||ceremonyActive||!f?.grid?.length)return;
  const slides=editFilm(f),d=usaMake('dialog','filmRoom');
  d.setAttribute('aria-label','Race highlights');
- const reduced=USAP.prefs.reduced||usaMode()==='instant';if(reduced)d.classList.add('still');
+ const reduced=USAP.prefs.reduced;if(reduced)d.classList.add('still');
 
 
- const stage=usaMake('div','stripStage'),head=usaMake('header'),count=usaMake('b'),close=usaMake('button','','Close ×');
+ const stage=usaMake('div','stripStage'),head=usaMake('header'),count=usaMake('b'),close=usaMake('button','',automatic?'Results ›':'Close ×');
  head.append(usaMake('span','',f.title+'   /   Race replay'),count,close);d.append(head,stage);
  const bar=usaMake('div','frames'),controls=usaMake('div','filmKeys');
  const prev=usaMake('button','','← Prev'),go=usaMake('button'),next=usaMake('button','','Next →');
@@ -11720,7 +11907,7 @@ function playReel(f){
   prevTime=now;
   if(now-painted>=(PHONE?32:15)||elapsed>=duration){paint();painted=now}
   if(elapsed>=duration){
-   if(idx===slides.length-1){done=true;playing=false;update()}else frame(idx+1)
+   if(idx===slides.length-1){if(automatic){close.click();return}done=true;playing=false;update()}else frame(idx+1)
   }else raf=requestAnimationFrame(tickFilm)
  }
  function toggle(){
@@ -12097,23 +12284,13 @@ usaStoryStart=function(){
 };
 const inkResults=showResults;
 showResults=function(restoring=false){
- inkStop();inkResults();UI.raceRunning=false;snapshotRound();if(!INK.on)return;
- const p=G.players.find(p=>p.finishRank===1);
+ inkStop();inkResults();UI.raceRunning=false;
  const f=finishFilm();
- if(!p){
-  const root=$('#usaRaceReport');
-  if(root){
-   const poster=usaMake('div','poster','No finishers · all drivers disqualified');
-   root.prepend(poster);raceExtras(root,f)
-  }
-  $('#results').scrollTop=0;return;
- }
- const n=teamIndex(p),root=$('#usaRaceReport'),me=humans()[0],wins=me===p;
- const poster=usaMake('div','poster');poster.style.setProperty('--team',p.color.css);
- poster.innerHTML=portrait(n)+'<div><small>'+TEAMS[n][0]+' / '+safeText(p.name)+'</small><strong>'+(wins?'Victory':me?(me.dq30?'DQ':'P'+(me.finishRank||'–'))+' / Defeat':'Winner')+'</strong><small>'+G.track.spacesCount+' spaces × '+G.track.lapsRequired+' laps</small></div>';
- const cv=redlineCarSprite(p.color.css,2.49,1.25,G.players.indexOf(p)+1,2,weathering(teamCar(f,p)));const art=cv.cloneNode();art.getContext('2d').drawImage(cv,0,0);poster.append(art);root.prepend(poster);raceExtras(root,f);$('#results').scrollTop=0;
- const replay=usaMake('button','replay24','Replay podium  ▶');root.querySelector('.awards27').after(replay);
- replay.onclick=()=>podium24(f,'podium');if(!restoring&&usaMode()!=='instant')podium24(f);
+ snapshotRound();
+ raceExtras($('#usaRaceReport'),f);
+ if(restoring||usaMode()==='instant')return;
+ if(f.grid.some(d=>d.rank===1))podium24(f);
+ else if(f.shots.length)playReel(f,true)
 };
 function initDirector(){
  $('#gl').insertAdjacentHTML('beforeend','<div id="cockpitMask"></div><div id="storyFrame" aria-hidden="true"></div><canvas id="forecast31" width="1" height="1" aria-hidden="true" hidden></canvas><button id="skipCut" hidden>Skip ×</button>');
@@ -12778,7 +12955,7 @@ function makeAward28(f,king){
 }
 
 function podium24(f,only=""){
- if(ceremonyActive)return;
+ if(ceremonyActive||reeling36)return;
  const top=G.players.filter(p=>p.finished&&p.finishRank!=null&&p.finishRank<=3).sort((a,b)=>a.finishRank-b.finishRank);
  if(!top.length)return;
  const last=G.champ&&G.champ.raceIndex===G.champ.racesTotal-1,champ=last&&champStandings()[0];
@@ -12808,13 +12985,18 @@ function podium24(f,only=""){
   for(const cv of dlg.querySelectorAll('.panel28 canvas'))cv.width=cv.height=1
  }
  function controls(){
-  next.hidden=index===queue.length-1;
+  next.hidden=!!only;
+  next.textContent=index===queue.length-1?'Highlights ›':'Next ›';
   circuit.textContent=f.title+'  /  '+(only?'Round '+f.round:(index+1)+' of '+queue.length);
   if(next.hidden&&document.activeElement===next)skip.focus()
  }
  function advance(){
   if(closed)return;
-  if(++index>=queue.length)return end();
+  if(++index>=queue.length){
+   end();
+   if(!only&&gen===USA.generation&&G?.film===f&&!$('#resultsOverlay').classList.contains('hidden'))playReel(f,true);
+   return
+  }
   showAward()
  }
  function showAward(){
