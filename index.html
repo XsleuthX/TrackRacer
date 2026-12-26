@@ -2689,10 +2689,10 @@ function moveSteps(p,steps,opts={}){
   if(!placed)placed={idx:fromIdx,lane:fromLane};
   for(;taken<distance;taken++){
     idx=stepForward(idx);
-    if(idx===line){p.lap++;if(p.lap>=G.track.lapsRequired)crossedFinishFinal=true}
-    if(G.champ?.ev30)transit30(p,idx,crossedFinishFinal);
+    if(idx===line&&!crossedFinishFinal){p.lap++;if(p.lap>=G.track.lapsRequired)crossedFinishFinal=true}
+    if(G.champ?.ev30&&!crossedFinishFinal)transit30(p,idx,false);
     if(countCorners&&!crossedFinishFinal){
-      const c=cornerAtEnter(idx);if(c)cornerCrossed.push(c);
+      const c=cornerAtEnter(idx);if(c)cornerCrossed.push({...c,gateLap:p.lap});
     }
   }
 
@@ -2724,7 +2724,8 @@ function settleFinishers(){
  }
 }
 function recordFinish(p){
-  if(p.finished&&p.finishedOnRound!=null&&G.finishedOrder.includes(p.id))return;
+  if(p.finished||p.lap<G.track.lapsRequired)return;
+  if(G.champ?.ev30)transit30(p,G.track.finishIndex,true);
   p.finished=true;p.finishedOnRound=G.round;
   // Tie-breaker: the full move completes past the line, and the final distance
   // BEYOND the finish decides ties between same-round finishers. Snapshot it
@@ -2835,7 +2836,7 @@ function land33(b,from,v){
  return to
 }
 function bill33(b,x,y,speed,mod){
- if(y>=b.left)return 0;
+ y=Math.min(y,b.left-1);
  let heat=0;
  for(let j=x+1;j<=y;j++){
   const g=b.road[j%b.n].gate;
@@ -2894,7 +2895,7 @@ function plan33(p,rank){
   let top=-Infinity,best;
   for(const fixed of speeds33(pack)){
    const speed=Math.round(fixed+u.mean*flip),to=land33(b,0,speed),l=b.road[to%b.n];
-   const cool=l.se.noCooling?0:Math.min(hot,extra+adr+l.se.cooldownBonus+(g===1?3:g===2?1:0));
+   const cool=to>=b.left||l.se.noCooling?0:Math.min(hot,extra+adr+l.se.cooldownBonus+(g===1?3:g===2?1:0));
    const tank=p.engine.length-cost+cool;
    const need=bill33(b,0,to,speed,mod);
    const risk=flip?Math.max(0,bill33(b,0,land33(b,0,fixed+flip*u.max),fixed+flip*u.max,mod)-tank):0;
@@ -2902,7 +2903,7 @@ function plan33(p,rank){
    let score=to-(need+cost)*rate+cool*(p.engine.length<3?1.32:.68)+bonus;
    if(need>tank)score-=danger*(40+need-tank);
    score-=Math.min(14,risk*1.35)*danger/Math.sqrt(flip||1);
-   if(to>=b.left)score+=65+to*1.5;
+   if(to>=b.left){if(need<=tank)score+=65+to*1.5;}
    else{
     if(l.wet&&g>=3)score-=.86;
     if(pro&&l.tow&&!l.se.noSlip&&(!e30('winds')||g>=3)){
@@ -2949,15 +2950,16 @@ function react33(p,speed,crossed){
  const mod=p._turnLimitMod||0;
  function value(gain,v,fee=0,tm=mod,tow=true){
   const end=land33(b,0,gain);
-  if(end>=b.left)return 90+end*3;
+
   const bill=fee+bill33(b,0,end,v,tm)+crossed.reduce((n,c)=>n+heatNeedAt(c,v,tm),0);
   if(bill>tank)return -100-bill;
+  if(end>=b.left)return 90+end*3;
   const dest=b.road[end%b.n];
   let score=end-bill*(tank>=4?.43:tank>=2?.68:.92);
   if(elite&&tow&&dest.tow&&!dest.se.noSlip&&(!e30('winds')||p.gear>=3)){
    const y=land33(b,end,2+dest.se.slipBonus+(p._turnSlipBonus||0)-Number(e30('difficult')));
    const extra=bill33(b,end,y,v,tm);
-   if(y>=b.left)score+=65+y-end;
+   if(y>=b.left&&bill+extra<=tank)score+=65+y-end;
    else if(bill+extra<=tank)score+=Math.max(0,y-end-.64*extra)
   }
   return score
@@ -2994,7 +2996,7 @@ function variable33(p,c,subtotal,ctx){
  for(const x of c.choices)for(const other of speeds33(pending)){
   const speed=subtotal+x+other,to=land33(b,0,speed-(ctx?.speed||0));
   const need=bill33(b,0,to,speed,mod)+(ctx?.crossed||[]).reduce((n,g)=>n+heatNeedAt(g,speed,mod),0);
-  const score=to>=b.left?100+to:to-need*(need>p.engine.length?20:.67);
+  const score=to>=b.left&&need<=p.engine.length?100+to:to-need*(need>p.engine.length?20:.67);
   if(score>top){top=score;c.chosen=x}
  }
  return c.chosen
@@ -3119,17 +3121,17 @@ function heatNeedAt(c,speed,turnMod=0){
 function worstHeatNeed(p,speed,crossed,extraAheadSteps){
   // added speed applies retroactively to corners already crossed this turn,
   // plus any corner the extra movement would newly cross
-  let worst=0;
   const tm=p._turnLimitMod||0;
-  for(const c of(crossed||[])){
-    const n2=heatNeedAt(c,speed,tm);
-    if(n2>worst)worst=n2;
-  }
-  for(let s=1;s<=extraAheadSteps;s++){
+  let cost=(crossed||[]).reduce((sum,c)=>sum+heatNeedAt(c,speed,tm),0);
+  const stop=Math.min(extraAheadSteps,finish33(p)-1);
+
+
+
+  for(let s=1;s<=stop;s++){
     const c=cornerAtEnter((p.pos.idx+s)%N());
-    if(c){const n2=heatNeedAt(c,speed,tm);if(n2>worst)worst=n2;}
+    if(c)cost+=heatNeedAt(c,speed,tm);
   }
-  return worst;
+  return cost;
 }
 function aiWantsAdrenalineMove(p,speedForCorner,crossed=[]){
   if(rank33(p)){
@@ -3157,7 +3159,7 @@ function aiWantsSlip(p,speedForCorner,crossed=[],gain=2){
     return v(gain,speedForCorner,0,p._turnLimitMod||0,false)>-50
   }
   // slipstream doesn't add corner speed, but newly crossed corners check at current speed
-  const need=worstHeatNeed(p,speedForCorner,[],gain);
+  const need=worstHeatNeed(p,speedForCorner,crossed,gain);
   if(need>0&&p.engine.length<need)return false;
   return true;
 }
@@ -3657,7 +3659,10 @@ function resolveSalvage(p,ids){
 
 /* ---------- championship ---------- */
 const CHAMP_POINTS=[14,10,6,3,2,1];
-const PHONE=/iPhone|iPod/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('lite')==='1'||(navigator.maxTouchPoints>0&&Math.min(screen.width||innerWidth,screen.height||innerHeight)<=500);
+const forceLite35=new URLSearchParams(location.search).get('lite')==='1';
+const iphone35=/iPhone|iPod/i.test(navigator.userAgent);
+const largeDevice35=/iPad|Macintosh|Windows NT|X11/i.test(navigator.userAgent);
+const PHONE=forceLite35||iphone35||(!largeDevice35&&navigator.maxTouchPoints>0&&Math.min(screen.width||innerWidth,screen.height||innerHeight)<=500);
 if(PHONE)document.documentElement.classList.add('phone34');
 function signMap(cv){
  if(!PHONE)return new THREE.CanvasTexture(cv);
@@ -6861,7 +6866,7 @@ async function applyReactAction(p,a,ctx,who){
       toast(`${who}: Draft +${d}`,'gold');
       log(`<b>${who}</b> drafts <b>+${d}</b> into the tow (corner speed stays ${ctx.speed}).`,'good');
       await animMoveCar(p,res,{spd:SPD()});
-      if(res.crossedFinishFinal){recordFinish(p);ctx.finished=true;}
+      if(res.crossedFinishFinal){ctx.pendingFinish=true;}
       return true;
     }
     case 'doubleSlip':{
@@ -6878,7 +6883,7 @@ async function applyReactAction(p,a,ctx,who){
       log(`<b>${who}</b> accelerates <b>+${extra}</b> (＋ symbols used).`,'good');
       toast(`${who}: Accelerate +${extra}`,'gold');
       await animMoveCar(p,res,{spd:SPD()});
-      if(res.crossedFinishFinal){recordFinish(p);ctx.finished=true;}
+      if(res.crossedFinishFinal){ctx.pendingFinish=true;}
       return true;
     }
   }
@@ -6916,7 +6921,7 @@ async function doDirectPlay(p,cardId,ctx,who){
     ctx.crossed.push(...res.cornerCrossed);
     ctx.speed+=total;speedAward30(p,ctx);
     await animMoveCar(p,res,{spd:SPD()});
-    if(res.crossedFinishFinal){recordFinish(p);ctx.finished=true;}
+    if(res.crossedFinishFinal){ctx.pendingFinish=true;}
   }
   // its symbols join the queue
   const acts=reactActionsForCard(c);
@@ -6933,7 +6938,9 @@ async function resolveCar(p,adrEligible){
   S.cam.followId=p.id;
   renderHUD(p.id);
   const who=p.name;
-  const ctx={speed:0,crossed:[],finished:false,sector:null};
+  // Reaching the line stops movement. Only a validated turn enters the standings.
+  const ctx={speed:0,crossed:[],pendingFinish:false,sector:null};
+  const turnGame=G;
 
   /* legends AI: single deterministic move */
   if(p.isLegend){
@@ -6986,11 +6993,11 @@ async function resolveCar(p,adrEligible){
   renderDash();renderHand();
   await animMoveCar(p,rl.res,{spd:SPD()});
   renderHUD(p.id);
-  if(rl.res.crossedFinishFinal){recordFinish(p);ctx.finished=true;}
+  if(rl.res.crossedFinishFinal){ctx.pendingFinish=true;}
 
   /* 2 · ADRENALINE */
   let adrBonus=0;
-  if(!ctx.finished&&adrEligible){
+  if(!ctx.pendingFinish&&adrEligible){
     adrBonus=1;
     let move=false;
     if(p.isAI)move=aiWantsAdrenalineMove(p,ctx.speed,ctx.crossed);
@@ -7006,14 +7013,14 @@ async function resolveCar(p,adrEligible){
       toast(`${who}: Adrenaline +1`,'gold');
       log(`<b>${who}</b> uses Adrenaline: +1 move, +1 speed.`);
       await animMoveCar(p,res,{spd:SPD()});
-      if(res.crossedFinishFinal){recordFinish(p);ctx.finished=true;}
+      if(res.crossedFinishFinal){ctx.pendingFinish=true;}
     }else if(!p.isAI){log(`<b>${safeText(p.name)}</b> banks the Adrenaline cooldown.`);}
   }
 
   /* 3 · REACT — upgrade symbols + cooldown + boost + direct play */
   for(const c of p.play)p._reactActions.push(...reactActionsForCard(c));
   resolveMandatory(p,who);
-  if(!ctx.finished){
+  if(!ctx.pendingFinish){
 
 
     ctx.sector=sectorEffectsForPlayer(p);
@@ -7030,7 +7037,7 @@ async function resolveCar(p,adrEligible){
   {
     const maxSlips=1+(p._turnExtraSlips||0);
     for(let slipN=1;slipN<=maxSlips;slipN++){
-      if(ctx.finished||!slipEligible(p))break;
+      if(ctx.pendingFinish||!slipEligible(p))break;
       const se=sectorEffectsForPlayer(p);
       if(se.noSlip){
         log(`<b>${who}</b>: no slipstream in this sector (weather).`,'warn');
@@ -7057,8 +7064,8 @@ async function resolveCar(p,adrEligible){
       log(`<b>${who}</b> slipstreams +${gain}${nth}.`+(streak>1?' <b>'+badge+'</b>':''));
       await animMoveCar(p,res,{spd:SPD(),slip:true,tow,streak});
       if(res.crossedFinishFinal){
-        recordFinish(p);ctx.finished=true;
-        log(`<b>${who}</b> slipstreams across the line!`,'good');
+        ctx.pendingFinish=true;
+        ctx.finishingTow=true;
       }
       // championship: press corner rewards on slipstream crossings
       if(G.modules.championship){
@@ -7098,15 +7105,19 @@ async function resolveCar(p,adrEligible){
         renderDash();
         dockInfo({step:'Corner Check',msg:`Over the limit by <b>${ctx.speed-limit}</b>${adj.overheat?' +1 Overheat token':''} — engine takes the strain.`,speed:ctx.speed});
         if(INK.cut?.kind==='heat'&&INK.cut.pl===p)await readBeat(p);else await w(850);
-      }else if(ctx.finished){
-        log(`<b>${who}</b> limps over the corner on fumes (paid ${paid}/${need} Heat) while finishing.`,'warn');
       }else{
+        if(ctx.pendingFinish)log('<b>'+safeText(who)+'</b> · Finish cancelled: unpaid corner Heat.','warn');
+        ctx.pendingFinish=false;
         toast(`${who} · ${spinTitle(p.spinsTotal+1)} · Spin ×${p.spinsTotal+1}`,'hot');
         log(`<b>${who}</b> needed ${need} Heat, only had ${paid} — <b>SPIN OUT!</b>`,'warn');
         const n=N();
         const before=(corner.cornerLineIndex-1+n)%n;
         let placed=findBestSpot(before);
         if(!placed){for(let back=1;back<=n;back++){placed=findBestSpot((before-back+n)%n);if(placed)break;}}
+        // Use the lap at this gate, even if a later boost or tow crossed the line.
+        const gateDistance=(corner.cornerLineIndex-G.track.finishIndex+n)%n;
+        const rollback=(corner.cornerLineIndex-placed.idx+n)%n||n;
+        p.lap=corner.gateLap+Math.floor((gateDistance-rollback)/n);
         p.pos.idx=placed.idx;p.pos.lane=placed.lane;
         const add=p.gear<=2?1:2;
         addStressToHand(p,add);
@@ -7121,9 +7132,13 @@ async function resolveCar(p,adrEligible){
   }
 
   for(const [gate,reason] of Object.entries(ctx.press29||{}))await champAwardSponsor(p,reason,+gate);
-  if(ctx.finished)lapHeat30(p);
+
   /* finish exit */
-  if(ctx.finished){
+  if(G!==turnGame)return;
+  if(ctx.pendingFinish){
+    recordFinish(p);
+    lapHeat30(p);
+    if(ctx.finishingTow)log('<b>'+safeText(who)+'</b> slipstreams across the line!','good');
     toast(`🏁 ${who} finishes +${finishOffset(p)} · provisional P${p.finishRank}!`,'gold');
     log(`<b>${who}</b> takes the chequered flag — <b>+${finishOffset(p)} · provisional P${p.finishRank}</b>!`,'good');
     dockInfo({step:'Chequered Flag',msg:`<b>${who}</b> crosses the line in <b>+${finishOffset(p)} · provisional P${p.finishRank}</b>.`});
@@ -7191,9 +7206,9 @@ async function aiReact(p,ctx,who,adrBonus){
     }
     if(!rank33(p)&&!safe)break;
     const ok=await doDirectPlay(p,cand.id,ctx,who);
-    if(!ok||ctx.finished)break;
+    if(!ok||ctx.pendingFinish)break;
   }
-  if(ctx.finished)return;
+  if(ctx.pendingFinish)return;
   // optional symbol actions
   for(const a of p._reactActions){
     if(a.done||a.type==='scrap')continue;
@@ -7235,7 +7250,7 @@ async function aiReact(p,ctx,who,adrBonus){
     if(a.type==='doubleSlip'&&!slipEligible(p)&&!G.players.some(x=>!x.removedFromTrack&&x.id!==p.id)){a.done=true;continue;}
     await applyReactAction(p,a,ctx,who);
     a.done=true;
-    if(ctx.finished)return;
+    if(ctx.pendingFinish)return;
   }
   // base cooldown
   const se=sectorEffectsForPlayer(p);
@@ -7254,7 +7269,7 @@ async function aiReact(p,ctx,who,adrBonus){
       toast(`${who}: BOOST +${r.card.value}${boostFree?' (free)':''}`,'hot');
       log(`<b>${who}</b> boosts${boostFree?' (free — heat control sector)':': pays 1 Heat'}, flips Speed ${r.card.value}.`);
       await animMoveCar(p,r.res,{spd:SPD()});
-      if(r.res.crossedFinishFinal){recordFinish(p);ctx.finished=true;}
+      if(r.res.crossedFinishFinal){ctx.pendingFinish=true;}
     }
   }
 }
@@ -7263,7 +7278,7 @@ async function aiReact(p,ctx,who,adrBonus){
 async function humanReact(p,ctx,who,adrBonus){
   let coolUsed=0;
   let reacting=true;
-  while(reacting&&!ctx.finished){
+  while(reacting&&!ctx.pendingFinish){
     renderDash();renderHand();
     const se=sectorEffectsForPlayer(p);
     ctx.sector=se;
@@ -7313,7 +7328,7 @@ async function humanReact(p,ctx,who,adrBonus){
         log(`<b>${who}</b> boosts${se2.boostFree?' (free)':': pays 1 Heat'}, flips Speed ${r.card.value}.`);
         renderDash();renderHand();
         await animMoveCar(p,r.res,{spd:SPD()});
-        if(r.res.crossedFinishFinal){recordFinish(p);ctx.finished=true;}
+        if(r.res.crossedFinishFinal){ctx.pendingFinish=true;}
       }
     }else if(val==='direct'){
       UI.handMode='direct';renderHand();renderHint();
@@ -8312,7 +8327,7 @@ function initRetro(){
   $('#gl').setAttribute('aria-label','2.5D tabletop race circuit');updateCamBtn();
 }
 function showTableHelp(){
-  const dialog=document.createElement('dialog');dialog.className='help-dialog';dialog.innerHTML='<div class="kicker">THE DRIVER’S HANDBOOK</div><h2>Every card is a decision.</h2><p><b>1. Shift.</b> Choose a gear. It determines how many cards you must play. Shifting two gears costs 1 Heat.</p><p><b>2. Plan.</b> Select that many cards, then lock them in. Speed cards move you forward. Stress flips through your deck to find a speed card.</p><p><b>3. Race.</b> Resolve cooling, boost and slipstream prompts. Crossing a corner faster than its limit costs Heat; if you cannot pay, you spin out.</p><p><b>4. Refill.</b> Discard eligible cards and draw back to seven. Heat and Stress stay in your hand until used or cooled.</p><p><b>Race streaks.</b> Perfect Apex: match the adjusted speed limit exactly. Each gate counts, even after misses or spins. Spin-outs also accumulate. Successful slipstreams stack until you spin out. Both Sliding Skirt slips count. Preview the first 15 titles in each series in Settings. All counters start fresh each race.</p><p><b>Match MVP.</b> +3 per Perfect Apex, +2 per successful slip, +1 per car passed, +1 per fully paid overspeed, −4 per spin. Highest total wins; finish position breaks ties. Most spins share Spin-Out King if anyone spun. Awards never change the championship.</p><p><b>Race film.</b> Most cars passed in one move wins the overtake clip. Ties favor a retake, then a rivalry, then the later move. Overspeed ranks by speed above the adjusted limit, then higher speed, then later corner. Only fully paid corners count.</p><p><b>Photo finish.</b> Earlier rounds win. In the same round, go farther past the line. A side-by-side tie goes to the racing line.</p><p class="help-small">Free pan: drag to move the map. Arrows or WASD move the camera. E raises the angle, Q lowers it. Drag the board to pan. Scroll or pinch to zoom. Table view fits the whole board; Follow car keeps the active driver in view. Press F to follow or T to fit. Tap a card’s i button to read its complete effects.</p><button class="act-btn primary">Back to the paddock</button>';
+  const dialog=document.createElement('dialog');dialog.className='help-dialog';dialog.innerHTML='<div class="kicker">THE DRIVER’S HANDBOOK</div><h2>Every card is a decision.</h2><p><b>1. Shift.</b> Choose a gear. It determines how many cards you must play. Shifting two gears costs 1 Heat.</p><p><b>2. Plan.</b> Select that many cards, then lock them in. Speed cards move you forward. Stress flips through your deck to find a speed card.</p><p><b>3. Race.</b> Resolve cooling, boost and slipstream prompts. Crossing a corner faster than its limit costs Heat; if you cannot pay, you spin out.</p><p><b>4. Refill.</b> Discard eligible cards and draw back to seven. Heat and Stress stay in your hand until used or cooled.</p><p><b>Race streaks.</b> Perfect Apex: match the adjusted speed limit exactly. Each gate counts, even after misses or spins. Spin-outs also accumulate. Successful slipstreams stack until you spin out. Both Sliding Skirt slips count. Preview the first 15 titles in each series in Settings. All counters start fresh each race.</p><p><b>Match MVP.</b> +3 per Perfect Apex, +2 per successful slip, +1 per car passed, +1 per fully paid overspeed, −4 per spin. Highest total wins; finish position breaks ties. Most spins share Spin-Out King if anyone spun. Awards never change the championship.</p><p><b>Race film.</b> Most cars passed in one move wins the overtake clip. Ties favor a retake, then a rivalry, then the later move. Overspeed ranks by speed above the adjusted limit, then higher speed, then later corner. Only fully paid corners count.</p><p><b>Photo finish.</b> Pay Heat for every corner crossed before the finish, including on a boost or slipstream. If you cannot pay, spin out before that corner and try again next round. Earlier rounds win. In the same round, go farther past the line. A side-by-side tie goes to the racing line.</p><p class="help-small">Free pan: drag to move the map. Arrows or WASD move the camera. E raises the angle, Q lowers it. Drag the board to pan. Scroll or pinch to zoom. Table view fits the whole board; Follow car keeps the active driver in view. Press F to follow or T to fit. Tap a card’s i button to read its complete effects.</p><button class="act-btn primary">Back to the paddock</button>';
   document.body.appendChild(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
 }
 
@@ -10385,7 +10400,7 @@ showUSAPresentationSettings=function(){
  inkShowSettings();const dialog=$('#usaPresentationSettings');if(!dialog||$('#graphicQuality'))return;
  const grid=dialog.querySelector('.usa-setting-grid'),label=usaMake('label','','Graphics'),sel=usaMake('select');sel.id='graphicQuality';label.htmlFor=sel.id;
  for(const [k,v] of Object.entries({auto:PHONE?'Adaptive · Phone':'Adaptive',eco:'Economy',high:'High detail'})){const o=usaMake('option','',v);o.value=k;sel.append(o)}
- sel.value=INK.quality;sel.onchange=()=>{phoneState.preferLite=false;INK.quality=sel.value;try{localStorage.setItem('ink-quality',sel.value)}catch{}inkQuality(sel.value);resizeScene()};grid.prepend(label,sel);beatSettings(grid);
+ sel.value=INK.quality;sel.onchange=()=>{phoneState.preferLite=iphone35&&sel.value==='eco';INK.quality=sel.value;try{localStorage.setItem('ink-quality',sel.value)}catch{}inkQuality(sel.value);resizeScene()};grid.prepend(label,sel);beatSettings(grid);
  soundControls(grid);
 };
 function inkQuality(v){
@@ -10394,7 +10409,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 34</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 35</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -10420,7 +10435,8 @@ function cover(){
 }
 function initInk(){
  INK.on=true;document.body.classList.add('apex');
- try{const q=localStorage.getItem('ink-quality');if(['eco','high'].includes(q))INK.quality=q}catch{}
+ INK.quality=iphone35?'eco':PHONE?'auto':'high';
+ try{const q=localStorage.getItem('ink-quality');if(['auto','eco','high'].includes(q))INK.quality=q}catch{}
  mobileGraphics();
  inkQuality(INK.quality);
  if(!PHONE)loadFaces25();
@@ -11632,7 +11648,7 @@ function initDirector(){
 }
 
 // Keep the race state independent of the WebGL context and browser resize events.
-const phoneState={title:true,ratio:1,slow:0,fast:0,active:0,lost:false,frame:0,hand:null,preferLite:new URLSearchParams(location.search).get('lite')==='1'};
+const phoneState={title:true,ratio:1,slow:0,fast:0,active:0,lost:false,frame:0,hand:null,preferLite:forceLite35};
 function applyQuality(v){
  const q=PHONE&&(v==='auto'||phoneState.preferLite)?'eco':v;
  USA.quality=q;
@@ -11671,7 +11687,7 @@ function listenGPU(canvas){
   setTimeout(()=>{if(phoneState.lost&&!document.hidden)recovery()},900)
  });
  canvas.addEventListener('webglcontextrestored',()=>{
-  phoneState.lost=false;phoneState.frame=0;INK.quality='eco';inkQuality('eco');resizeScene();
+  phoneState.lost=false;phoneState.preferLite=PHONE;phoneState.frame=0;INK.quality='eco';inkQuality('eco');resizeScene();
   $('#raceRecovery')?.close();toast('Graphics restored · Economy','gold')
  });
 }
@@ -11687,7 +11703,8 @@ function changeText(el,str){if(el.textContent!==String(str))el.textContent=str}
 function changeAttr(el,key,str){if(el.getAttribute(key)!==str)el.setAttribute(key,str)}
 function mobileGraphics(){
  document.body.classList.toggle('compact-render',PHONE);
- if(phoneState.preferLite)INK.quality='eco';
+ if(forceLite35)INK.quality='eco';
+ phoneState.preferLite=forceLite35||iphone35&&INK.quality==='eco';
 }
 
 
