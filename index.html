@@ -2714,6 +2714,7 @@ function moveSteps(p,steps,opts={}){
   if(!placed)placed={idx:fromIdx,lane:fromLane};
   const motion=capture36(p,distance,placed,cornerCrossed);
   for(;taken<distance;taken++){
+    if(opts.finishBoost)continue;
     idx=stepForward(idx);
     if(idx===line&&!crossedFinishFinal){p.lap++;if(p.lap>=G.track.lapsRequired)crossedFinishFinal=true}
     if(G.champ?.ev30&&!crossedFinishFinal)transit30(p,idx,false);
@@ -2734,7 +2735,7 @@ function moveSteps(p,steps,opts={}){
 
 
   if(motion){motion.gates=cornerCrossed.map(c=>c.cornerLineIndex);motion.lap=clamp(p.lap+1,1,G.track.lapsRequired)}
-  p.pos.idx=placed.idx;p.pos.lane=placed.lane;television30(p);
+  p.pos.idx=placed.idx;p.pos.lane=placed.lane;if(!opts.finishBoost)television30(p);
   return{cornerCrossed,crossedFinishFinal,fromIdx,fromLane,rawSteps:taken,placed};
 }
 
@@ -3770,11 +3771,13 @@ function reward30(p,reason,count=1,press=null){
  if(won.length){
   // Only a successful in-race draw can claim this race's first sponsorship.
   const f=film();
-  if(!f.pressWin){
+  if(!f.pressWin||(press&&!f.firstGate38&&f.pressWin.gate==null)){
    const take=takes36.get(p),m=take?.f===f&&take.round===G.round&&take.moves.at(-1);
-   const info={reason,...press,first37:true,key:won[0].key,reward:won.map(c=>c.name).join(' + ')};
+   const info={reason,...press,first37:!f.pressWin,key:won[0].key,reward:won.map(c=>c.name).join(' + ')};
    if(m&&!press)info.cell=(m.start[m.i][0]+m.delta)%N();
-   f.pressWin=shot('pressWin',p,info);
+   const scene=shot('pressWin',p,info);
+   if(!f.pressWin)f.pressWin=scene;
+   else f.firstGate38=scene;
   }
   if(ev)ev.rewards[p.id]=(ev.rewards[p.id]||0)+won.length;
   toast(safeText(p.name)+' · '+reason+' · +'+won.length+' sponsor'+(won.length>1?'s':''),'gold');
@@ -3787,7 +3790,7 @@ function claim30(p,key,max,label){
  const ids=G.champ.ev30.slots[key]??=[];
  if(ids.includes(p.id)||ids.length>=max)return;
  ids.push(p.id);
- if(!p.isLegend)reward30(p,label);else log(safeText(p.name)+' · '+label+' · Legend took slot '+ids.length+'.');
+ if(!p.isLegend)reward30(p,label,1,key.startsWith('crowd')?{gate:G.champ.ev30.gates.B,turn:pressTurn(G.champ.ev30.gates.B)}:null);else log(safeText(p.name)+' · '+label+' · Legend took slot '+ids.length+'.');
 }
 function transit30(p,idx,final){
  if(idx===G.track.finishIndex&&p.lap>0){
@@ -6978,9 +6981,9 @@ async function resolveCar(p,adrEligible){
   S.cam.followId=p.id;
   renderHUD(p.id);
   const who=p.name;
-  // Reaching the line stops movement. Only a validated turn enters the standings.
+  // Reaching the line ends normal reactions. Only a validated turn enters the standings.
   const ctx={speed:0,crossed:[],pendingFinish:false,sector:null};
-  const turnGame=G;
+  const turnGame=G,turnToken=RACE_TOKEN;
 
   /* legends AI: single deterministic move */
   if(p.isLegend){
@@ -7158,13 +7161,16 @@ async function resolveCar(p,adrEligible){
         const gateDistance=(corner.cornerLineIndex-G.track.finishIndex+n)%n;
         const rollback=(corner.cornerLineIndex-placed.idx+n)%n||n;
         p.lap=corner.gateLap+Math.floor((gateDistance-rollback)/n);
-        capture36(p,-((p.pos.idx-placed.idx+n)%n),placed,[],true);
+        const slide=capture36(p,-((p.pos.idx-placed.idx+n)%n),placed,[],true);
+        if(slide)Object.assign(slide,{lap:clamp(corner.gateLap+1,1,G.track.lapsRequired),bend38:corner.cornerLineIndex,speed:ctx.speed,limit});
         p.pos.idx=placed.idx;p.pos.lane=placed.lane;
         const add=p.gear<=2?1:2;
         addStressToHand(p,add);
         ctx.press29=null;p.gear=1;p.spinsTotal++;
         dockInfo({step:'SPIN OUT',msg:`Slammed back before the corner. +${add} Stress to hand · gear → 1.`});
-        await animSpinOut(p,{spd:SPD(),stress:add});
+        const incident={stress:add};
+        logIncident('spin',p,incident);
+        await animSpinOut(p,{spd:SPD(),...incident});
         if(e30('withdraw')){disqualify30(p);return}
         renderDash();renderHand();
         break;
@@ -7175,8 +7181,11 @@ async function resolveCar(p,adrEligible){
   for(const [gate,reason] of Object.entries(ctx.press29||{}))await champAwardSponsor(p,reason,+gate);
 
   /* finish exit */
-  if(G!==turnGame)return;
+  if(G!==turnGame||!raceLive(turnToken))return;
   if(ctx.pendingFinish){
+
+    await finishBoost38(p,turnGame,turnToken);
+    if(G!==turnGame||!raceLive(turnToken)||p.finished)return;
     recordFinish(p);
     lapHeat30(p);
     if(ctx.finishingTow)log('<b>'+safeText(who)+'</b> slipstreams across the line!','good');
@@ -7439,7 +7448,37 @@ async function replenishStep(p,who){
   await w(380);
 }
 
-function doBoostLogic(p,free=false){
+// The last crossing is provisional until the normal corner ledger clears.
+// No second React phase, no second Boost, and no new scored sectors after the line.
+async function finishBoost38(p,game,token){
+  if(p.isLegend||p.finished||p.boostUsed||p.lap<G.track.lapsRequired)return;
+  const free=sectorEffectsForPlayer(p).boostFree;
+  if(!free&&!p.engine.length)return;
+  const usable=c=>c.type==='basic'&&c.value>0&&towSpace(p,c.value)>0;
+  if(!p.deck.some(usable)&&!p.discard.some(usable))return;
+  const before=finishOffset(p),cost=free?'Free':'1 Heat';
+  if(!p.isAI){
+    const choice=await dockShow({step:'Finish boost',
+      msg:'<b>+'+before+'</b> past the line. Flip a Speed card for extra tie-break distance.',
+      buttons:[{label:'Boost · '+cost,val:'boost',kind:'primary'},{label:'Keep +'+before,val:'keep'}]});
+    if(choice!=='boost'||game!==G||!raceLive(token)||p.finished)return;
+  }
+  const r=doBoostLogic(p,free,true);
+  if(!r)return;
+  const gain=r.res.rawSteps,now=finishOffset(p);
+  if(gain){
+    const m=takes36.get(p)?.moves.at(-1);
+    if(m)m.bonus38=true;
+  }
+  stripAdd(r.card,'BOOST');
+  const note='Speed '+r.card.value+' · '+(gain?'+'+gain+(gain===1?' space':' spaces'):'blocked')+' · <b>+'+now+'</b> past the line.';
+  log('<b>'+safeText(p.name)+'</b> · Finish boost ('+cost+') · '+note,'good');
+  dockInfo({step:'Finish boost',msg:note});
+  renderDash();renderHand();
+  if(gain)await animMoveCar(p,r.res,{spd:SPD(),finishBoost:true});
+}
+
+function doBoostLogic(p,free=false,finishBoost=false){
   if(p.boostUsed)return null;
   if(!free&&!p.engine.length)return null;
   if(!p.deck.some(c=>c.type==='basic')&&!p.discard.some(c=>c.type==='basic'))return null;
@@ -7447,7 +7486,7 @@ function doBoostLogic(p,free=false){
   const card=flipUntilBasic(p);
   if(!card)return null;
   p.play.push(card);
-  const res=moveSteps(p,card.value,{countCorners:true});
+  const res=moveSteps(p,card.value,{finishBoost});
   p.boostUsed=true;
   return{card,res};
 }
@@ -8368,7 +8407,7 @@ function initRetro(){
   $('#gl').setAttribute('aria-label','2.5D tabletop race circuit');updateCamBtn();
 }
 function showTableHelp(){
-  const dialog=document.createElement('dialog');dialog.className='help-dialog';dialog.innerHTML='<div class="kicker">THE DRIVER’S HANDBOOK</div><h2>Every card is a decision.</h2><p><b>1. Shift.</b> Choose a gear. It determines how many cards you must play. Shifting two gears costs 1 Heat.</p><p><b>2. Plan.</b> Select that many cards, then lock them in. Speed cards move you forward. Stress flips through your deck to find a speed card.</p><p><b>3. Race.</b> Resolve cooling, boost and slipstream prompts. Crossing a corner faster than its limit costs Heat; if you cannot pay, you spin out.</p><p><b>4. Refill.</b> Discard eligible cards and draw back to seven. Heat and Stress stay in your hand until used or cooled.</p><p><b>Race streaks.</b> Perfect Apex: match the adjusted speed limit exactly. Each gate counts, even after misses or spins. Spin-outs also accumulate. Successful slipstreams stack until you spin out. Both Sliding Skirt slips count. Preview the first 15 titles in each series in Settings. All counters start fresh each race.</p><p><b>Match MVP.</b> +3 per Perfect Apex, +2 per successful slip, +1 per car passed, +1 per fully paid overspeed, −4 per spin. Highest total wins; finish position breaks ties. Most spins share Spin-Out King if anyone spun. Awards never change the championship.</p><p><b>Race film.</b> The first sponsor earned on track gets the sponsor highlight, including event rewards. Opening deals and carried cards do not count. The overtake replay goes to the driver who passes the most different cars in one turn, combining speed, boosts and all slipstreams. Drawing level is not a pass. Ties favor a retake, then a rivalry, then the later turn. Overspeed ranks by speed above the adjusted limit, then higher speed, then later corner. Only fully paid corners count.</p><p><b>Photo finish.</b> Pay Heat for every corner crossed before the finish, including on a boost or slipstream. If you cannot pay, spin out before that corner and try again next round. Earlier rounds win. In the same round, go farther past the line. A side-by-side tie goes to the racing line.</p><p class="help-small">Free pan: drag to move the map. Arrows or WASD move the camera. E raises the angle, Q lowers it. Drag the board to pan. Scroll or pinch to zoom. Table view fits the whole board; Follow car keeps the active driver in view. Press F to follow or T to fit. Tap a card’s i button to read its complete effects.</p><button class="act-btn primary">Back to the paddock</button>';
+  const dialog=document.createElement('dialog');dialog.className='help-dialog';dialog.innerHTML='<div class="kicker">THE DRIVER’S HANDBOOK</div><h2>Every card is a decision.</h2><p><b>1. Shift.</b> Choose a gear. It determines how many cards you must play. Shifting two gears costs 1 Heat.</p><p><b>2. Plan.</b> Select that many cards, then lock them in. Speed cards move you forward. Stress flips through your deck to find a speed card.</p><p><b>3. Race.</b> Resolve cooling, boost and slipstream prompts. Crossing a corner faster than its limit costs Heat; if you cannot pay, you spin out.</p><p><b>4. Refill.</b> Discard eligible cards and draw back to seven. Heat and Stress stay in your hand until used or cooled.</p><p><b>Race streaks.</b> Perfect Apex: match the adjusted speed limit exactly. Each gate counts, even after misses or spins. Spin-outs also accumulate. Successful slipstreams stack until you spin out. Both Sliding Skirt slips count. Preview the first 15 titles in each series in Settings. All counters start fresh each race.</p><p><b>Match MVP.</b> +3 per Perfect Apex, +2 per successful slip, +1 per car passed, +1 per fully paid overspeed, −4 per spin. Highest total wins; finish position breaks ties. Most spins share Spin-Out King if anyone spun. Awards never change the championship.</p><p><b>Race film.</b> The first sponsor earned on track gets the sponsor highlight, including event rewards. Opening deals and carried cards do not count. The first Press Corner reward also gets a replay. The spin replay follows the highest spin count, with the latest incident breaking ties. The overtake replay goes to the driver who passes the most different cars in one turn, combining speed, boosts and all slipstreams. Drawing level is not a pass. Ties favor a retake, then a rivalry, then the later turn. Overspeed ranks by speed above the adjusted limit, then higher speed, then later corner. Only fully paid corners count.</p><p><b>Photo finish.</b> Pay Heat for every corner crossed before the finish, including on a boost or slipstream. If you cannot pay, spin out before that corner and try again next round. After these checks, an unused Boost can extend your tie-break distance for 1 Heat (free in Heat Control). It cannot change corner speed. Earlier rounds win. In the same round, go farther past the line. A side-by-side tie goes to the racing line.</p><p class="help-small">Free pan: drag to move the map. Arrows or WASD move the camera. E raises the angle, Q lowers it. Drag the board to pan. Scroll or pinch to zoom. Table view fits the whole board; Follow car keeps the active driver in view. Press F to follow or T to fit. Tap a card’s i button to read its complete effects.</p><button class="act-btn primary">Back to the paddock</button>';
   document.body.appendChild(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
 }
 
@@ -9691,7 +9730,7 @@ animMoveCar=async function(pl,res,opts={}){
   }
   if(generation===USA.generation){for(const gate of res.cornerCrossed||[]){const corner=S.usa?.corners.find(c=>c.index===gate.cornerLineIndex);usaEvent('corner',pl,{limit:gate.speedLimit,gate:gate.cornerLineIndex,summary:`Crossed ${corner?.name||'the corner'} · limit ${gate.speedLimit}`});}await readBeat(pl);if(generation!==USA.generation)return;USA.shot=null;if(!INK.manual)S.cam.dist=restoreDist;INK.manual=false;if(rec)rec.motion*=.5;camTick(0);}
 };
-animSpinOut=async function(pl,opts={}){if(!USA.active){if(!TABLE.preview)usaStoryEvent('spin',pl,{stress:opts.stress});return usaBase.spin(pl,opts)}const generation=USA.generation,restoreDist=S.cam.dist,rec=S.cars.get(pl.id);usaEvent('spin',pl,{stress:opts.stress,summary:'A spin at the corner. Back to first gear.'});if(rec)rec.spinning=true;S.cam.dist=32;USA.shot=usaMode()==='instant'||UI.turbo?null:{type:'slide'};
+animSpinOut=async function(pl,opts={}){if(!USA.active){if(!TABLE.preview)usaStoryEvent('spin',pl,{stress:opts.stress,spins:opts.spins});return usaBase.spin(pl,opts)}const generation=USA.generation,restoreDist=S.cam.dist,rec=S.cars.get(pl.id);usaEvent('spin',pl,{stress:opts.stress,spins:opts.spins,summary:opts.summary});if(rec)rec.spinning=true;S.cam.dist=32;USA.shot=usaMode()==='instant'||UI.turbo?null:{type:'slide'};
   if(usaMode()==='instant'&&rec){rec.u=(pl.pos.idx+.5)/N();rec.laneVal=laneOffsetVal(pl.pos.lane);placeCarVisual(pl);}else await usaBase.spin(pl,opts);
   if(generation!==USA.generation)return;if(rec)rec.spinning=false;await readBeat(pl);if(generation!==USA.generation)return;USA.shot=null;if(!INK.manual)S.cam.dist=restoreDist;INK.manual=false;USA.progress.set(pl.id,pl.lap*N()+pl.pos.idx);
 };
@@ -10450,7 +10489,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 37</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 38</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -11309,19 +11348,19 @@ function printCar(a,wear,res=2){
 function editFilm(f){
  upgrade27(f);
  const i=Math.max(0,f.grid.findIndex(a=>a.rank===1));
- const scenes=[f.topPass,f.topHeat,f.topSpin,f.topTow,f.apex,f.pressWin,f.best,f.lapCut].filter(Boolean).sort((a,b)=>a.seq-b.seq);
+ const scenes=[f.topPass,f.topHeat,f.topSpin,f.topTow,f.apex,f.pressWin,f.firstGate38,f.best,f.lapCut].filter(Boolean).sort((a,b)=>a.seq-b.seq);
  // The podium owns the awards; the race film contains driving only.
- if(f.grid.some(d=>d.rank===1)||!scenes.length)scenes.push({kind:'finish',i,clip:f.grid[i].clip,wear:weathering(f.cars[i]),round:f.grid[i].finished||f.round,lap:f.laps});
+ if(f.grid.some(d=>d.rank===1)||!scenes.length)scenes.push({kind:'finish',i,clip:f.grid[i].clip,run38:f.grid[i].run38,wear:weathering(f.cars[i]),round:f.grid[i].finished||f.round,lap:f.laps});
  return splice36(f,scenes)
 }
 function captions(s,f){
  const q=f.grid[s.j]?.name||'the field';
  switch(s.kind){
-  case 'pressWin':return [s.first37?'First sponsor':'Press corner',(s.turn?s.turn+'  /  ':'')+s.reason+' · '+s.reward];
+  case 'pressWin':return [s.gate!=null?'Press corner':'First sponsor',(s.first37&&s.gate!=null?'First sponsor · ':'')+(s.turn?s.turn+'  /  ':'')+s.reason+' · '+s.reward];
   case 'record':return [s.trackBest?'Circuit best':'Race best','Speed '+s.speed+(s.prior?'  /  Previous '+s.prior:'')+'  ·  Gear '+s.gear];
 
 
-  case 'double':case 'spin':return [spinTitle(s.number),'Spin ×'+s.number+' / +'+s.stress+' Stress · Gear 1 · −4 pts'];
+  case 'double':case 'spin':return [spinTitle(s.number),(s.turn?s.turn+' · '+s.speed+' vs '+s.limit+' · ':'')+'Spin ×'+s.number+' / +'+s.stress+' Stress · Gear 1 · −4 pts'];
   case 'pass':case 'duel':{
    const total=(s.count||1)+(s.count>1?' cars':' car')+' passed';
    const split=s.run37?[s.speedPass&&s.speedPass+' on speed',s.slipPass&&s.slipPass+' by slipstream'].filter(Boolean).join(' + '):'';
@@ -11362,34 +11401,54 @@ function sample36(p,k,e,rec){
 function link36(f,p,s){
  const take=takes36.get(p);
  if(!take||take.f!==f||take.round!==G.round)return;
- const m=s.gate==null?take.moves.at(-1):take.moves.find(x=>x.gates.includes(s.gate));
+ let m=s.gate==null?take.moves.at(-1):take.moves.find(v=>v.gates.includes(s.gate));
+ if(!m&&s.kind==='pressWin'&&e30('crowd'))m=take.moves.at(-1);
  if(!m||m.spin!==['spin','double'].includes(s.kind))return;
- (f.tape36??={})[m.id]=m;s.clip=m.id
+ const tape=f.tape36??={};
+ tape[m.id]=m;s.clip=m.id;
+ if(m.spin){
+  if(m.bend38!=null)Object.assign(s,{turn:pressTurn(m.bend38),speed:m.speed,limit:m.limit});
+  s.run38=take.moves.map(v=>{tape[v.id]=v;return v.id})
+ }else if(m.bonus38&&s===f.grid[m.i]){
+  const cross=take.moves.at(-2);
+  if(cross){tape[cross.id]=cross;s.clip=cross.id;s.run38=[cross.id,m.id]}
+ }
+
+
 }
 function cut36(f){
  if(!f?.tape36)return;
- const keep=new Set([f.topPass,f.topHeat,f.topTow,f.topSpin,f.best,f.apex,f.pressWin,f.lapCut,...f.grid].map(s=>s?.clip));
+ const keep=new Set([f.topPass,f.topHeat,f.topTow,f.topSpin,f.best,f.apex,f.pressWin,f.firstGate38,f.lapCut,...f.grid].map(s=>s?.clip));
  for(const id of f.topPass?.run37||[])keep.add(id);
+ for(const scene of [f.topSpin,...f.grid])for(const id of scene?.run38||[])keep.add(id);
  for(const k of Object.keys(f.tape36))if(!keep.has(+k))delete f.tape36[k]
 }
 // A single physical move can be a speed record, a pass and a finish.
 // Keep one take and print all the relevant results together.
 function splice36(f,scenes){
  const groups=new Map(),out=[];
- const weights={finish:12,pressWin:10,duel:9,pass:8,slip:7,apex:6,heat:5,record:4,lap:3};
- const leader=f.topPass,linked=new Set(leader?.run37||[]);
+ const weights={finish:12,spin:11,double:11,pressWin:10,duel:9,pass:8,slip:7,apex:6,heat:5,record:4,lap:3};
+ // A multi-leg pass may share its first move with a corner, and its last
+ // with a finish or crash. Merge intersecting runs in recording order.
  for(const s of scenes){
   if(!f.tape36?.[s.clip]){out.push(s);continue}
-  const key=linked.has(s.clip)?leader.clip:s.clip;
-  let g=groups.get(key);
-  if(!g){g=[];groups.set(key,g);out.push(g)}
-  g.push(s);
+  const ids=new Set([s.clip,...(s.run37||s.run38||[])].filter(id=>f.tape36[id]));
+  const touching=[...new Set([...ids].map(id=>groups.get(id)).filter(Boolean))];
+  const g=touching.shift()||{events:[],ids:new Set()};
+  if(!g.events.length)out.push(g);
+  for(const prev of touching){
+   g.events.push(...prev.events);out.splice(out.indexOf(prev),1);
+   for(const id of prev.ids)ids.add(id)
+  }
+  for(const id of ids){groups.set(id,g);g.ids.add(id)}
+  g.events.push(s);
   if(s.kind==='finish')out.push(...out.splice(out.indexOf(g),1))
  }
- return out.map(g=>{
-  if(!Array.isArray(g))return g;
-  g.sort((a,b)=>weights[b.kind]-weights[a.kind]);
-  return {...g[0],sequence37:g.find(x=>x.run37)?.run37,also:g.slice(1),j:g.find(x=>x.j>=0)?.j}
+ return out.map(group=>{
+  if(!group.events)return group;
+  const g=group.events.sort((a,b)=>weights[b.kind]-weights[a.kind]);
+  const seq=[...group.ids].sort((a,b)=>a-b);
+  return {...g[0],sequence37:seq.length>1?seq:undefined,also:g.slice(1),j:g.find(x=>x.j>=0)?.j}
  })
 }
 function pose36(m,k,n){
@@ -11424,7 +11483,8 @@ function action36(canvas,f,s,m,track,mode,readout){
  // Keep the entire run on a single timeline, reusing the same camera and buffers.
  const segments=s.sequence37?.map(id=>f.tape36[id]).filter(Boolean)||[m];
  const reelRivals=new Set(segments.map(v=>v.rival37));
- const weight=v=>Math.sqrt(v.delta);
+ const press=[s,...(s.also||[])].find(t=>t.kind==='pressWin'&&t.gate!=null);
+ const weight=v=>Math.sqrt(Math.abs(v.delta))*(v.spin?1.25:1);
  const total=segments.reduce((sum,v)=>sum+weight(v),0);
  let target37=s.j;
  if(segments.length>1)m=segments[0];
@@ -11478,7 +11538,7 @@ function action36(canvas,f,s,m,track,mode,readout){
   }
   const dir=curve.getPointAt(u+.82/n).sub(curve.getPointAt(u-.82/n)).normalize();
   const side=new THREE.Vector3().crossVectors(UP,dir),z=Math.max(1,1.02*h/w);
-  const pass=target37>=0,wide=m.spin||s.kind==='apex'||s.kind==='heat'||s.kind==='pressWin';
+  const pass=target37>=0,wide=m.spin||press?.clip===m.id||s.kind==='apex'||s.kind==='heat'||s.kind==='pressWin';
   const flip=m.start[m.i][1]?1:-1;
   const look=g.position.clone().addScaledVector(dir,width*.4).addScaledVector(side,-l*width*(pass?.66:.3));
   // Ease toward the pair's midpoint only while they are in the same shot.
@@ -11570,19 +11630,19 @@ function action36(canvas,f,s,m,track,mode,readout){
      if(part<=span||v===segments.at(-1)){m=v;k=clamp(part/span,0,1);break}
      part-=span
     }
-    target37=m.rival37??s.j
+    target37=m.spin||m.bonus38?undefined:m.rival37??s.j
    }
    const a=canvas.clientWidth||320,b=canvas.clientHeight||180,d=Math.min(devicePixelRatio,PHONE?1.35:1.5,(PHONE?760:1320)/Math.max(a,b)),w=Math.round(a*d),h=Math.round(b*d);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    const [e,l,y]=pose36(m,k,n),start=m.start[m.i],idx=start[0]+.5+m.delta*e,u=frac(idx/n);
-   const yaw=m.spin?e*Math.PI*4:y,wear=m.spin&&e>.24?s.wear:start[2];
+   const yaw=m.spin?e*Math.PI*4:y,wear=m.spin&&e>.24?Math.min(2,start[2]+1):start[2];
    let point;
    if(world)try{
     if(phoneState.lost||gen!==USA.generation)throw Error();
     point=render3(w,h,progress,u,l,yaw,wear,e);
    }catch{restore();world=false}
    if(!world)point=render2(w,h,k,u,l,yaw,wear);
-   mode.textContent=segments.length>1?(m.tow37?'Slipstream':'Speed'):(world?'Track cam':'Timing cam');
+   mode.textContent=(m.spin?'Spin-out':m.bonus38?'Finish boost':press?.clip===m.id?'Press corner':null)|| (segments.length>1?(m.tow37?'Slipstream':'Speed'):(world?'Track cam':'Timing cam'));
    readout.textContent='R'+s.round+'   /   LAP '+ (m.lap??s.lap)+'   /   SPACE '+(Math.floor(u*n)+1);
    if(!world&&['rain','storm','ice'].includes(m.wx)){
     ctx.strokeStyle='#e8f6ff85';ctx.lineWidth=1.3;ctx.beginPath();
@@ -11592,6 +11652,29 @@ function action36(canvas,f,s,m,track,mode,readout){
    }
    if(!point)return;
    const [x,y0]=point,r=Math.max(5,h*.018),y1=y0-h*(world?.235:.143);
+   // Seekable, deterministic effects anchored to the recorded car, not the UI clock.
+   if(press?.clip===m.id){
+    const gap=(press.gate-start[0]+n)%n||n;
+    const dt=m.delta*e+.5-gap;
+    if(dt>=0&&dt<2.1){
+     const pulse=1-dt/2.1;
+     ctx.save();ctx.globalAlpha=.68*pulse**3;ctx.fillStyle='#fff4d3';ctx.fillRect(0,0,w,h);
+     ctx.translate(x,y0);ctx.strokeStyle='#ffdc66';ctx.lineWidth=r*.48;ctx.globalAlpha=pulse;
+     for(let j=0;j<18;j++){
+      ctx.rotate(Math.PI/9);ctx.beginPath();ctx.moveTo(r*(7+4*dt),0);
+      ctx.lineTo(r*(j%2?10:15)+r*dt*7,0);ctx.stroke()
+     }ctx.restore()
+    }
+   }
+   if(m.spin){
+    ctx.save();
+    for(let j=0;j<26;j++){
+     const life=frac(k*2+j*.381),a=j*2.4-k*3;
+     ctx.globalAlpha=.48*Math.sin(Math.PI*k)*(1-life);
+     ctx.fillStyle=j%4?'#ebdecc':'#422e29';
+     ctx.beginPath();ctx.arc(x+Math.cos(a)*r*(3+7*life),y0+Math.sin(a)*r*(2+4*life)-r*3*life,r*(1+life*2.8),0,Math.PI*2);ctx.fill()
+    }ctx.restore()
+   }
    ctx.save();ctx.translate(x,y1);ctx.beginPath();ctx.moveTo(-r,-r);ctx.lineTo(r,-r);ctx.lineTo(0,r*.35);ctx.closePath();ctx.fillStyle='#ffce48';ctx.fill();ctx.lineWidth=r*.24;ctx.strokeStyle='#241b18';ctx.stroke();ctx.restore()
   },
   close(){restore();canvas.width=canvas.height=1;if(board)board.width=board.height=1;sprites.clear()}
@@ -11670,7 +11753,7 @@ function playReel(f){
      const [t,desc]=captions(q,f);
      if(q.kind==='record')return t+' '+q.speed;
      if(q.kind==='slip')return 'Slip +'+q.spaces;
-     if(q.kind==='pressWin')return (q.first37?'First sponsor · ':'')+q.reward;
+     if(q.kind==='pressWin')return (q.gate!=null?'Press '+q.turn+' · ':'')+(q.first37?'First sponsor · ':'')+q.reward;
      if(q.kind==='pass'||q.kind==='duel')return desc;
      if(q.kind==='heat')return t+' · −'+q.heat+' Heat';
      return t
@@ -11959,7 +12042,7 @@ usaStoryEvent=function(kind,p,d={}){
  d={...d,limit:Math.max(0,d.limit+(adj?.limitMod||0)+(p?._turnLimitMod||0))};
  d.summary='Crossed '+(S.usa?.corners.find(c=>c.index===d.gate)?.name||'a corner')+' · limit '+d.limit+(adj?.overheat?' · overheat penalty':'');
  }
- if(['spin','heat','lap'].includes(kind)&&p&&usaIsActive())logIncident(kind,p,d);
+ if(['heat','lap'].includes(kind)&&p&&usaIsActive())logIncident(kind,p,d);
  const e=oldStory(kind,p,d);
  if(kind==='spin'&&d.spins===2)kind='double';if(!e||kind==='corner'&&INK.cut?.major)return e;
  if(kind==='lap'&&INK.cut?.pl===p&&['overtake','slip'].includes(INK.cut.kind)){
@@ -11979,7 +12062,7 @@ function inkMove(p,res,opts,passed,before,after){
  const target=opts.tow||passed[0]||G.players.find(q=>q!==p&&!q.removedFromTrack&&(q.pos.idx===stepForward(res.fromIdx)||q.pos.idx===res.fromIdx));
  usaEvent('slip',p,{...data,opponent:target,streak:opts.streak,summary:(opts.streak>1?towTitle(opts.streak)+' ×'+opts.streak:'Slipstream')+' +'+res.rawSteps+' spaces at unchanged speed.'});
  }else usaEvent(passed.length?'overtake':'move',p,data);
- if(!opts.slip)INK.lastSpeed.set(p.id,res.rawSteps);
+ if(!opts.slip&&!opts.finishBoost)INK.lastSpeed.set(p.id,res.rawSteps);
  const start=(G.track.lapsRequired-1)*N();
  if(!INK.finalShown&&before<start&&after>=start&&G.track.lapsRequired>1){INK.finalShown=true;usaEvent('lap',p,{summary:'Started the final lap.'})}
 }
@@ -11990,7 +12073,7 @@ function wrapTravel(fn){return async function(p,res,opts){
  try{await fn(p,res,opts)}finally{if(USA.generation===gen){
  const skipped=INK.skipMove;INK.moving=false;INK.skipMove=false;
  if(skipped)inkStop();
- if(!skipped&&fn===inkMovement&&!p.finished&&!p.isAI&&res?.rawSteps>0&&!res.crossedFinishFinal){
+ if(!skipped&&fn===inkMovement&&!p.finished&&!p.isAI&&res?.rawSteps>0&&!res.crossedFinishFinal&&!opts?.finishBoost){
  const eff=REDLINE.items.find(x=>x.key==='gravel'?isGravel(p.pos.idx,p.pos.lane)&&!isGravel(res.fromIdx,res.fromLane):x.cells.includes(p.pos.idx)&&!x.cells.includes(res.fromIdx));
  if(eff&&INK.cut?.kind!=='lap')cutInk('sector',p,{effect:eff});
  }
