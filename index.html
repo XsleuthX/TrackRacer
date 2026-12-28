@@ -2440,9 +2440,16 @@ dialog.pit40[open]{display:flex;flex-direction:column}
 .pit40 .feedback40{white-space:pre-wrap}
 .apex .card[data-worn] .cf.etch .pressTag{display:block;z-index:4;color:white;background:#aa341b;font:800 max(10px,11cqw)/1 var(--cond);padding:3px 8px 3px 3px;letter-spacing:0}
 .apex #gearLabel{letter-spacing:0;font-size:clamp(10px,1.05vw,13px);white-space:nowrap}
-.apex #gearBox:has(.aim41){grid-template-columns:minmax(0,1fr);display:grid;min-width:0}
-.apex #gearBox .aim41{min-width:0;gap:1px;min-height:0}
-.apex #gearBox .aim41 b{min-width:0;font:400 16px/1 var(--disp);padding:6px 0;overflow:hidden}
+
+#pitGrid44{position:absolute;bottom:14px;left:12px;display:flex;align-items:center;z-index:7;pointer-events:none;gap:6px;background:#191919;color:#ffbe3d;padding:4px 6px;width:min(310px,calc(100% - 24px));box-shadow:0 2px 4px #0005;border-left:4px solid #ffbe3d}
+#pitGrid44::before{content:"PIT";font:italic 20px/1 var(--disp)}
+body.in-setup #pitGrid44{display:none}
+@media(max-width:850px){#pitGrid44{bottom:58px;left:8px;width:min(275px,calc(100% - 16px))}}
+@media(max-height:520px){#pitGrid44{bottom:4px;left:calc(5px + var(--sl,0px));width:215px}}
+@media(max-height:520px) and (max-width:610px){#pitGrid44{bottom:auto;top:4px;left:auto;right:5px;width:185px}}
+
+.apex #pitGrid44 .aim41{min-width:0;gap:1px;min-height:0}
+.apex #pitGrid44 .aim41 b{min-width:0;font:400 16px/1 var(--disp);padding:6px 0;overflow:hidden}
 
 .crewStrip42{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 5px;background:#152729;color:#fff2d5;border-left:6px solid #76dfcb;margin:5px 0;padding:6px 9px;font:600 16px/1.12 var(--cond)}
 .crewStrip42 strong{color:#80ead8;text-transform:uppercase;letter-spacing:.04em}
@@ -2489,6 +2496,12 @@ body:has(#gl:is([data-cut=crew42],[data-cut=fly42])) :is(#viewTools,#freeMove){v
 @keyframes gun42{0%,19%,76%,100%{translate:68% 36%}34%,60%{translate:0}36%,42%,48%{translate:1% 1%}39%,45%,51%{translate:-1% -1%}}
 @keyframes trail42{0%,100%{opacity:.2;translate:-60%}60%{opacity:1;translate:0}99%{opacity:0;translate:42%}}
 body:has(#gl:is([data-cut=crew42],[data-cut=fly42])) #toasts{visibility:hidden}
+
+.apex #pitGrid44 .queue43 b.taken43{color:#ffe4b8;background:#181716;box-shadow:inset 0 -5px var(--paint,#dc5635)}
+.apex #pitGrid44 .queue43 .now{background:#ffbe3d;color:#171817}
+.apex #pitGrid44 .queue43 b[data-k] {font-size:17px}
+.apex #pitGrid44 .queue43 .hit{background:#76f8da;color:#181816}
+.apexArc43{position:absolute;inset:0;width:100%;height:100%;animation:dash42 .76s linear infinite;mask-image:radial-gradient(ellipse,transparent 20%,black 80%)}
 
 </style></head>
 <body class="in-setup">
@@ -2867,7 +2880,7 @@ function addStressToHand(p,n){p.hand.push(...makeStress(n));}
 /* positions & movement (ported) */
 const N=()=>G.track.spacesCount;
 function carSortKey(p){
-  if(p.pit40?.step)return (p.lap*N()+33)*10+8*p.pit40.step-1;
+  if(p.pit40?.step)return (p.lap*N()+P40.fork)*10+Math.round((P40.merge-P40.fork)*10*p.pit40.step/P40.end)-1-p.pos.lane;
   const n=N(),d=(p.pos.idx-G.track.finishIndex+n)%n;
   return((p.lap*n)+d)*10+(p.pos.lane===0?1:0);
 }
@@ -3034,13 +3047,13 @@ function applyShift(p,gearTarget){
   if(Math.abs(d)>2)return{ok:false,reason:'Max 2 gears per shift.'};
   const cost=shiftHeatCost(p,gearTarget);
   if(cost>p.engine.length){
-    return{ok:false,reason:(d<0&&isFlooded(p.pos.idx))
+    return{ok:false,reason:(d<0&&!p.pit40?.step&&isFlooded(p.pos.idx))
       ?`Standing water — need ${cost} Heat to shift down here.`
       :'No Heat in engine to shift 2.'};
   }
   if(cost)payHeat(p,cost);
   p.gear=gearTarget;
-  return{ok:true,paid:cost,flood:(d<0&&isFlooded(p.pos.idx))};
+  return{ok:true,paid:cost,flood:(d<0&&!p.pit40?.step&&isFlooded(p.pos.idx))};
 }
 function flipUntilBasic(p){
   // A chained flip can exhaust every Speed card. Never recycle missed cards forever.
@@ -3067,13 +3080,13 @@ function doCooldown(p,n,cap){
   return moved;
 }
 function slipEligible(p){
-  if(p.pitTurn40||p.pit40?.step)return false;
+  if(p.pit40?.step)return false;
+  if(p.pitTurn40&&p.pit40?.stops.at(-1)?.exit!==G.round)return false;
   if(e30('winds')&&p.gear<3)return false;
   const same=occupiedAt(p.pos.idx).some(x=>x&&x.id!==p.id);
   const ahead=occupiedAt(stepForward(p.pos.idx)).some(x=>x);
-  return same||ahead||!!(flying42(p)===3&&towTarget42(p));
+  return same||ahead;
 }
-
 /* ─────────── AI (ported heuristics) ─────────── */
 function nearestCornerAhead(idx,maxSteps){
   const n=N();
@@ -3099,7 +3112,7 @@ function board33(p){
  for(const q of G.players)if(q!==p&&!q.pit40?.step&&(!q.removedFromTrack||q.finished&&q.finishedOnRound===G.round))occ[q.pos.idx]++;
  for(let i=0;i<n;i++){
   const idx=(p.pos.idx+i)%n,c=cornerAtEnter(idx),a=c&&cornerAdjustments(idx);
-  road.push({idx,gate:c&&{limit:c.speedLimit+(a.limitMod||0),hot:+!!a.overheat,press:isPressCorner(idx)},full:occ[idx]>=2,
+  road.push({idx,gate:c&&{limit:c.speedLimit+(a.limitMod||0)+gateBonus43(p,idx,p.lap+Number(idx<p.pos.idx)),hot:+!!a.overheat,press:isPressCorner(idx)},full:occ[idx]>=2,
    tow:!!(occ[idx]||occ[(idx+1)%n]),wet:isFlooded(idx),se:sectorEffectsForPlayer({pos:{idx}})})
  }
  return {n,road,left};
@@ -3225,7 +3238,7 @@ function react33(p,speed,crossed){
  function value(gain,v,fee=0,tm=mod,tow=true){
   const end=land33(b,0,gain);
 
-  const bill=fee+bill33(b,0,end,v,tm)+crossed.reduce((n,c)=>n+heatNeedAt(c,v,tm),0);
+  const bill=fee+bill33(b,0,end,v,tm)+crossed.reduce((n,c)=>n+heatNeedAt(c,v,tm+gateBonus43(p,c.cornerLineIndex,c.gateLap)),0);
   if(bill>tank)return -100-bill;
   if(end>=b.left)return 90+end*3;
   const dest=b.road[end%b.n];
@@ -3269,7 +3282,7 @@ function variable33(p,c,subtotal,ctx){
  let top=-Infinity;
  for(const x of c.choices)for(const other of speeds33(pending)){
   const speed=subtotal+x+other,to=land33(b,0,speed-(ctx?.speed||0));
-  const need=bill33(b,0,to,speed,mod)+(ctx?.crossed||[]).reduce((n,g)=>n+heatNeedAt(g,speed,mod),0);
+  const need=bill33(b,0,to,speed,mod)+(ctx?.crossed||[]).reduce((n,g)=>n+heatNeedAt(g,speed,mod+gateBonus43(p,g.cornerLineIndex,g.gateLap)),0);
   const score=to>=b.left&&need<=p.engine.length?100+to:to-need*(need>p.engine.length?20:.67);
   if(score>top){top=score;c.chosen=x}
  }
@@ -3309,7 +3322,7 @@ function aiPlan(p){
   const probe=nearestCornerAhead(p.pos.idx,12);
   let desired=p.gear,effLimit=null,stepsToCorner=99,safeTarget=8;
   if(probe){
-    effLimit=probe.corner.speedLimit;stepsToCorner=probe.steps;
+    effLimit=probe.corner.speedLimit+gateBonus43(p,probe.corner.cornerLineIndex);stepsToCorner=probe.steps;
     let overheatPen=0;
     if(typeof cornerAdjustments==='function'){
       const adj=cornerAdjustments(probe.corner.cornerLineIndex);
@@ -3397,14 +3410,14 @@ function worstHeatNeed(p,speed,crossed,extraAheadSteps){
   // added speed applies retroactively to corners already crossed this turn,
   // plus any corner the extra movement would newly cross
   const tm=p._turnLimitMod||0;
-  let cost=(crossed||[]).reduce((sum,c)=>sum+heatNeedAt(c,speed,tm),0);
+  let cost=(crossed||[]).reduce((sum,c)=>sum+heatNeedAt(c,speed,tm+gateBonus43(p,c.cornerLineIndex,c.gateLap)),0);
   const stop=Math.min(extraAheadSteps,finish33(p)-1);
 
 
 
   for(let s=1;s<=stop;s++){
     const c=cornerAtEnter((p.pos.idx+s)%N());
-    if(c)cost+=heatNeedAt(c,speed,tm);
+    if(c)cost+=heatNeedAt(c,speed,tm+gateBonus43(p,c.cornerLineIndex,c.gateLap));
   }
   return cost;
 }
@@ -3440,7 +3453,7 @@ function aiWantsSlip(p,speedForCorner,crossed=[],gain=2){
 }
 function aiDiscardIds(p){
   if(rank33(p)){
-    const probe=nearestCornerAhead(p.pos.idx,12),u=spec33(p),limit=probe?effLimitOf(probe.corner).l:0;
+    const probe=nearestCornerAhead(p.pos.idx,12),u=spec33(p),limit=probe?effLimitOf(probe.corner,gateBonus43(p,probe.corner.cornerLineIndex)).l:0;
     const near=probe&&probe.steps<=5;
     const toss=p.hand.filter(c=>!nonDiscardable(c)&&
       (c.type==='heat'||c.type==='stress'||(c.type==='basic'&&(near?pace33(c,u)>limit+p.engine.length:pace33(c,u)<=1))));
@@ -4299,7 +4312,7 @@ function aiChooseVariableSpeed(p,c,subtotal,ctx){
   const probe=nearestCornerAhead(p.pos.idx,12);
   if(!probe){c.chosen=choices[choices.length-1];return c.chosen;}
   const adj=cornerAdjustments(probe.corner.cornerLineIndex);
-  const effLimit=(probe.corner.speedLimit||0)+(adj.limitMod||0)+(p._turnLimitMod||0);
+  const effLimit=(probe.corner.speedLimit||0)+gateBonus43(p,probe.corner.cornerLineIndex)+(adj.limitMod||0)+(p._turnLimitMod||0);
   const high=choices[choices.length-1],low=choices[0];
   const near=probe.steps<=8,overHigh=(subtotal+high)>effLimit;
   c.chosen=(near&&overHigh)?low:(near?choices[Math.floor((choices.length-1)/2)]:high);
@@ -6269,7 +6282,7 @@ function renderHand(){
       else{
         if(UI.handMode==='plan'){
           const playableN=p.hand.filter(canPlay).length;
-          const maxSel=p.pit40?.step?playableN:Math.min(UI.planGearTarget,playableN);
+          const maxSel=Math.min(UI.planGearTarget,playableN);
           if(UI.selected.length>=maxSel){UI.selected.shift();}
         }
         if(UI.handMode==='discard'&&e30('hang'))UI.selected=[];
@@ -6289,7 +6302,6 @@ function renderHint(){
   if(UI.handMode==='plan'){
     const playableN=p.hand.filter(canPlay).length;
     const need=Math.min(UI.planGearTarget,playableN);
-    if(p.pit40?.step){h.textContent='Pit lane · '+UI.selected.length+' selected · '+(playableN?'Any number':'Cluttered hand');return}
     const clut=playableN<UI.planGearTarget?' · <b>CLUTTERED HAND!</b>':'';
     h.innerHTML=`Gear <b>${UI.planGearTarget}</b> → play <b>${UI.selected.length}/${need}</b> cards${clut}`;
   }else if(UI.handMode==='direct'){
@@ -6306,7 +6318,7 @@ function renderDash(){
   $('#dash').classList.remove('hidden');
   const gb=$('#gearBox');gb.innerHTML='';
   const planning=UI.handMode==='plan';
-  if(p.pit40?.step)laneDash41(gb,p);else for(let gTarget=1;gTarget<=4;gTarget++){
+  for(let gTarget=1;gTarget<=4;gTarget++){
     const b=document.createElement('button');b.setAttribute('aria-label','Gear '+gTarget);
     b.className='gear-slot';
     b.textContent=String(gTarget);
@@ -6368,7 +6380,7 @@ function renderHUD(activeId=null){
   all.forEach((pl,i)=>{
     const chip=document.createElement('div');
     chip.className='stand-chip'+(pl.id===activeId?' active':'')+(pl.finished?' done':'');
-    const tail=pl.pit40?.step?'PIT '+pl.pit40.step+'/10':pl.dq30?'DQ':pl.finished?'FIN +'+finishOffset(pl):(pl.isLegend?'LEGEND':`L${clamp(pl.lap+1,1,G.track.lapsRequired)} · G${pl.gear}`);
+    const tail=pl.pit40?.step?'PIT '+pl.pit40.step+'/'+P40.end:pl.dq30?'DQ':pl.finished?'FIN +'+finishOffset(pl):(pl.isLegend?'LEGEND':`L${clamp(pl.lap+1,1,G.track.lapsRequired)} · G${pl.gear}`);
     const pts=(G.modules.championship&&!pl.isLegend)?`<span class="pts">${pl.champ.points}pt</span>`:'';
     chip.innerHTML=`<span class="pos">${pl.dq30?'–':pl.finished?'P'+pl.finishRank:i+1}</span>
       <span class="swatch" style="background:${pl.color.css}"></span>
@@ -6475,7 +6487,7 @@ function refreshPlanConfirm(){
   const p=viewP();if(!p)return;
   const playableN=p.hand.filter(canPlay).length;
   const need=Math.min(UI.planGearTarget,playableN);
-  btn.disabled=p.pit40?.step?!!playableN&&!UI.selected.length:UI.selected.length!==need;estimate40(p);
+  btn.disabled=UI.selected.length!==need;estimate40(p);
 }
 
 /* ── pass-device gate (hotseat) ── */
@@ -6877,9 +6889,9 @@ function restoreGame(snap){
   UI.raceRunning=false;
   if(dockResolve){dockResolve('abort');dockResolve=null;}
   setSetupVisible(false);
-  G=JSON.parse(JSON.stringify(snap.G));upgradeSave41();if(G.film)upgrade27(G.film);
+  G=JSON.parse(JSON.stringify(snap.G));if(G.film)upgrade27(G.film);
   if(G.track.atlasVersion===1){const atlas=TRACKS.find(t=>t.id===G.track.id&&t.atlasVersion===1);if(atlas)G.track={...JSON.parse(JSON.stringify(atlas)),lapsRequired:G.track.lapsRequired};}
-  _uid=Math.max(_uid,snap.uid||0)+1000;
+  upgradeSave41();_uid=Math.max(_uid,snap.uid||0)+1000;
   // custom track travels inside the save — install it if this browser lacks it
   if(G.track.custom&&!TRACKS.some(t=>t.id===G.track.id))TRACKS.push(JSON.parse(JSON.stringify(G.track)));
   UI.multiHuman=humans().length>1;
@@ -6986,16 +6998,23 @@ async function humanPlanning(p){
   const pending=dockShow({
     step:`${safeText(p.name)} — Shift & Play`,
     msg:`Choose a <b>gear</b>, then select that many cards. Shifting 2 gears costs <b style="color:var(--rosso)">1 Heat</b>.`
-      +(isFlooded(p.pos.idx)?` <b style="color:var(--gulf)">You're sitting in standing water — shifting down costs 1 extra Heat.</b>`:''),
+      +(!p.pit40?.step&&isFlooded(p.pos.idx)?` <b style="color:var(--gulf)">You're sitting in standing water — shifting down costs 1 extra Heat.</b>`:''),
     buttons:[{label:'Lock it in',val:'ok',kind:'primary',disabled:true}],
   });
+  $('#pitGrid44')?.remove();
+  const traffic44=pit&&(pit.step||canBox40(p))?usaMake('div',''):null;
+  if(traffic44){
+    traffic44.id='pitGrid44';laneDash41(traffic44,p);$('#gl').append(traffic44);
+  }
   if(pit)pitOrder40(p);
   refreshPlanConfirm();
   await pending;
+  traffic44?.remove();
   if(planningToken!==RACE_TOKEN||!UI.raceRunning)return;
   const shift=applyShift(p,UI.planGearTarget);
   if(!shift.ok){toast(shift.reason,'hot');return humanPlanning(p);}
   if(shift.paid)toast(shift.flood?`Paid ${shift.paid} Heat — standing water`:'Paid 1 Heat to double-shift','hot');
+  p.planned.gearTarget=p.gear;
   p.planned.cards=UI.selected.slice();
   p.planned.locked=true;
   log(`<b>${safeText(p.name)}</b> shifts to gear ${p.gear} and locks ${p.planned.cards.length} card(s).`);
@@ -7015,8 +7034,8 @@ async function revealAdvanced(p,who){
   }
   p.play=played;
   p.planned={gearTarget:p.gear,cards:[],locked:false};
-  if(p.play.length<(p.pit40?.step?1:p.gear)){
-    const need=(p.pit40?.step?1:p.gear)-p.play.length;
+  if(p.play.length<p.gear){
+    const need=p.gear-p.play.length;
     for(let k=0;k<need;k++){
       const hi=p.hand.findIndex(c=>c.type==='heat');
       if(hi>=0)p.play.push(p.hand.splice(hi,1)[0]);
@@ -7289,7 +7308,7 @@ async function resolveCar(p,adrEligible){
     await w(200);
     if(c.type==='stress'&&c.revealedCard){stripAdd(c.revealedCard,'flip →');await w(240);}
   }
-  ctx.speed=rl.res.pit?rl.res.rawSteps:rl.speed;speedAward30(p,ctx);
+  ctx.speed=rl.res.pit&&!rl.res.pit.exit?rl.res.rawSteps:rl.speed;speedAward30(p,ctx);
   ctx.crossed=rl.res.cornerCrossed.slice();
   dockInfo({step:`${who} — Move`,msg:`Gear ${p.gear} · moving <b>${rl.res.pit?rl.res.rawSteps:rl.speed}</b> spaces.`,speed:ctx.speed});
   log(`<b>${who}</b> reveals ${p.play.filter(c=>!c._plusChild).map(cardName).join(', ')} → speed <b>${rl.speed}</b>.`);
@@ -7346,30 +7365,26 @@ async function resolveCar(p,adrEligible){
         log(`<b>${who}</b>: no slipstream in this sector (weather).`,'warn');
         break;
       }
-      const fly=flying42(p),dist=Math.max(0,2+fly+(se.slipBonus||0)+(p._turnSlipBonus||0)-(e30('difficult')?1:0));
-      const gain=towSpace(p,canBox40(p)&&p.pit40.call?Math.min(dist,33-p.pos.idx):dist);
+      const dist=Math.max(0,2+(se.slipBonus||0)+(p._turnSlipBonus||0)-(e30('difficult')?1:0));
+      const gain=towSpace(p,canBox40(p)&&p.pit40.call?Math.min(dist,P40.fork-p.pos.idx):dist);
       if(!gain){log('<b>'+who+'</b>: slipstream blocked by traffic.');break;}
       const nextTow=towNext(p);
       const nth=maxSlips>1?` (${slipN} of ${maxSlips})`:'';
       let doIt=false;
       if(p.isAI)doIt=aiWantsSlip(p,ctx.speed,ctx.crossed,gain);
-      else doIt=await dockShow({step:fly?'Flying Start +'+fly:`Slipstream${nth}`,speed:ctx.speed,
-        msg:`Gain <b>+${gain} ${gain===1?'space':'spaces'}</b>${gain<dist?' (traffic)':''}. Corner speed stays ${ctx.speed}.${nextTow>1?' <b>'+towTitle(nextTow)+' ×'+nextTow+'</b>':''}`,
+      else doIt=await dockShow({step:`Slipstream${nth}`,speed:ctx.speed,
+        msg:(p.pitTurn40?'Back on track · ':'')+`Gain <b>+${gain} ${gain===1?'space':'spaces'}</b>${gain<dist?' (traffic)':''}. Corner speed stays ${ctx.speed}.${nextTow>1?' <b>'+towTitle(nextTow)+' ×'+nextTow+'</b>':''}`,
         buttons:[{label:`Slipstream +${gain}`,val:true,kind:'primary'},{label:'Skip',val:false}]})===true;
       if(!doIt)break;
       // slipstream crosses lines freely — lap lines and even the chequered flag
-      const tow=towTarget42(p);
+      const tow=occupiedAt(stepForward(p.pos.idx)).find(Boolean)||occupiedAt(p.pos.idx).find(q=>q&&q!==p);
       const res=moveSteps(p,gain,{countCorners:true});
       ctx.crossed.push(...res.cornerCrossed);
-      if(fly&&res.rawSteps){
-        p.pit40.stops.at(-1).used42=true;
-        log('<b>'+who+'</b> · Flying Start +'+fly+' included in slipstream.','good');
-      }
       const streak=awardTow(p,gain,tow);
       const badge=streak>1?towTitle(streak)+' ×'+streak:'Slipstream';
       toast(`${who}: ${badge} +${gain}${nth}`,'gold');
       log(`<b>${who}</b> slipstreams +${gain}${nth}.`+(streak>1?' <b>'+badge+'</b>':''));
-      await animMoveCar(p,res,{spd:SPD(),slip:true,tow,streak,fly});
+      await animMoveCar(p,res,{spd:SPD(),slip:true,tow,streak});
       if(res.crossedFinishFinal){
         ctx.pendingFinish=true;
         ctx.finishingTow=true;
@@ -7387,8 +7402,10 @@ async function resolveCar(p,adrEligible){
   if(ctx.crossed.length){
     for(const corner of ctx.crossed){
       const adj=cornerAdjustments(corner.cornerLineIndex);
-      const limit=Math.max(0,corner.speedLimit+(adj.limitMod||0)+(p._turnLimitMod||0));
-      const modTxt=(adj.limitMod||p._turnLimitMod)?` (base ${corner.speedLimit}${adj.limitMod?` road ${adj.limitMod>0?'+':''}${adj.limitMod}`:''}${p._turnLimitMod?` upgrade ${p._turnLimitMod>0?'+':''}${p._turnLimitMod}`:''})`:'';
+      const fly=gateBonus43(p,corner.cornerLineIndex,corner.gateLap);
+      const limit=Math.max(0,corner.speedLimit+(adj.limitMod||0)+(p._turnLimitMod||0)+fly);
+      if(fly)await fire43(p,corner,fly,limit,ctx.speed);
+      const modTxt=(adj.limitMod||p._turnLimitMod||fly)?` (base ${corner.speedLimit}${fly?' Flying Start +'+fly:''}${adj.limitMod?` road ${adj.limitMod>0?'+':''}${adj.limitMod}`:''}${p._turnLimitMod?` upgrade ${p._turnLimitMod>0?'+':''}${p._turnLimitMod}`:''})`:'';
 
       if(e30('smile')&&ctx.speed<limit&&isPressCorner(corner.cornerLineIndex))(ctx.press29??={})[corner.cornerLineIndex]='below limit';
       if(ctx.speed<=limit){
@@ -7514,7 +7531,7 @@ async function aiReact(p,ctx,who,adrBonus){
     let safe=true;
     if(probe){
       const adj=cornerAdjustments(probe.corner.cornerLineIndex);
-      const effLimit=(probe.corner.speedLimit||0)+(adj.limitMod||0)+(p._turnLimitMod||0);
+      const effLimit=(probe.corner.speedLimit||0)+gateBonus43(p,probe.corner.cornerLineIndex)+(adj.limitMod||0)+(p._turnLimitMod||0);
       const heatNeed=Math.max(0,(ctx.speed+imm)-effLimit)+((adj.overheat&&(ctx.speed+imm)>effLimit)?1:0);
       safe=heatNeed<=Math.max(0,p.engine.length-1);
     }
@@ -7537,7 +7554,7 @@ async function aiReact(p,ctx,who,adrBonus){
       let safe=true;
       if(probe){
         const adj=cornerAdjustments(probe.corner.cornerLineIndex);
-        const effLimit=(probe.corner.speedLimit||0)+(adj.limitMod||0)+(p._turnLimitMod||0);
+        const effLimit=(probe.corner.speedLimit||0)+gateBonus43(p,probe.corner.cornerLineIndex)+(adj.limitMod||0)+(p._turnLimitMod||0);
         const heatNeed=Math.max(0,(ctx.speed+extra)-effLimit)+((adj.overheat&&(ctx.speed+extra)>effLimit)?1:0);
         safe=heatNeed<=Math.max(0,p.engine.length-1);
       }
@@ -8482,7 +8499,7 @@ function buildWorld(track,{preview=false}={}){
 gtex.needsUpdate=true;};TABLE.refreshGrid();
 gtex.encoding=THREE.sRGBEncoding;
   TABLE.guideMesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:gtex,transparent:true,depthWrite:false,toneMapped:false}));TABLE.guideMesh.rotation.x=-Math.PI/2;TABLE.guideMesh.position.y=.065;TABLE.guideMesh.visible=TABLE.guide;S.trackGroup.add(TABLE.guideMesh);
-  if(track.id==='japan')buildJapanBridge(texture);
+  if(track.id==='japan'||track.pit40)buildJapanBridge(texture);
   S.cam.target.set(0,0,0);S.cam.look.copy(S.cam.target);S.cam.viewportInitialized=false;TABLE.lastReadout='';resizeScene();
 }
 function spawnCar(pl){
@@ -9006,7 +9023,7 @@ function buildGlobalWorld(track){
  const nearest=(x,z)=>{let d=Infinity;for(const q of course){const a=x-q.x,b=z-q.z;d=Math.min(d,a*a+b*b);}return Math.sqrt(d);};
  const elevation=u=>typeof roadHeightAt==='function'?roadHeightAt(u):0;
  const zones=[],reserved=[],animated=[],occluders=[],landmarks={},namedCorners=[];
- if(track.pit40){const p=S.line40.getPointAt(.6);reserved.push({x:p.x,z:p.z-6,r:15})}
+ if(track.pit40){const p=S.line40.getPointAt(P40.box/P40.end);reserved.push({x:p.x,z:p.z-6,r:15})}
  function site(nx,nz,r){const wanted=new V((nx-.5)*W,0,(nz-.5)*H);let best=null,score=Infinity;
   for(let i=0;i<550;i++){const x=i===0?wanted.x:(rand()-.5)*(W+13),z=i===0?wanted.z:(rand()-.5)*(H+10);if(nearest(x,z)<R+r+1.5||reserved.some(q=>Math.hypot(x-q.x,z-q.z)<r+q.r+1))continue;const s=Math.hypot(x-wanted.x,z-wanted.z);if(s<score){score=s;best={x,z,r};}}
   if(!best)return null;reserved.push(best);return best;
@@ -9181,14 +9198,16 @@ function buildGlobalWorld(track){
   }
   const unit=u=>{const p=pos(u),t=tang(u),g=at(p.x,p.z,Math.atan2(-t.z,t.x));g.position.y=.13;return g};
   for(let i=1;i<10;i++){
-   const g=unit(i),m=i<=6?mat.amber:teal;
+   const g=unit(i),m=i<=P40.box?mat.amber:teal;
    const o=box(.15,.012,6.12,m,0,0,0,unit(i-.5));o.castShadow=false;
-   if(i!==6)for(const d of [-1,1])box(1.4,.012,.19,m,-.45,.008,.49*d,g).rotation.y=.75*d;
+   if(i!==P40.box)for(const d of [-1,1])box(1.4,.012,.19,m,-.45,.008,.49*d,g).rotation.y=.75*d;
    else{
-    strip(-2.8,2.8,.125,mat.red,5.55,6.45);
+    strip(-2.8,2.8,.125,mat.red,P40.box-.45,P40.box+.45);
     for(const d of [-1,1])box(.18,.025,5.6,mat.white,3*d,.01,0,g)
    }
-   if(i===5||i===7)strip(-2.73,2.73,.121,mat.amber,i-.41,i+.41);
+   if(Math.abs(i-P40.box)===1)strip(-2.73,2.73,.121,mat.amber,i-.41,i+.41);
+   const badge=board(String(i).padStart(2,'0'),'',g,0,.038,1.8,1.82,1.24);
+   badge.rotation.x=-Math.PI/2;badge.rotateZ(Math.PI*.5);badge.userData.softwareRoad=true;
    if(i===1||i===9){
     const a=i===1?'IN  06':'OUT  06';
     for(const j of [-1,1])box(.24,3.9,.24,mat.ink,0,1.95,j*3.4,g);
@@ -9197,8 +9216,8 @@ function buildGlobalWorld(track){
     for(const j of [-1,1])board(a,'',g,j*.18,4,0,6.65,1.45,j*Math.PI/2);
    }
   }
-  const g=unit(6);
-  landmarks.paddock=pos(6);
+  const g=unit(P40.box);
+  landmarks.paddock=pos(P40.box);
   // North apron. Open frontage, three shutter bays and illuminated fascia.
   box(22,.25,9,mat.stone,0,-.2,7,g);
   box(19,3.7,5,mat.cream,0,1.8,8.1,g);
@@ -9214,11 +9233,11 @@ function buildGlobalWorld(track){
    box(1.3,1.12,.67,mat.red,x-1.75,.56,4.6,g);
    for(let k=0;k<3;k++)box(1.05,.06,.1,mat.steel,x-1.75,.94-k*.22,4.2,g);
   }
-  const sign=board('SAKURA  /  PIT  06','',g,0,4.35,4.02,18,1.75,Math.PI);
-  const roofSign=board('P I T   /   0 6','',g,0,6.22,8,16,4);roofSign.rotation.x=-Math.PI/2;roofSign.rotateZ(Math.PI);
+  const sign=board('SAKURA  /  PIT  05','',g,0,4.35,4.02,18,1.75,Math.PI);
+  const roofSign=board('P I T   /   0 5','',g,0,6.22,8,16,4);roofSign.rotation.x=-Math.PI/2;roofSign.rotateZ(Math.PI);
   for(const x of [-9,9])flag(g,x,5.7,8,mat.red);
   for(let i=0;i<6;i++){
-    const q=unit(2+i*.45);box(3.95,.72,.53,mat.cream,0,.25,-3.68,q);box(3.82,.2,.58,mat.red,0,.61,-3.68,q)
+    const q=unit(1.85+i*.44);box(3.95,.72,.53,mat.cream,0,.25,-3.68,q);box(3.82,.2,.58,mat.red,0,.61,-3.68,q)
   }
  }
 
@@ -10021,7 +10040,7 @@ camTick=function(dt){
   if(shot&&shot.type==='intro'){
     const k=shot.k||0,focus=S.curve.getPointAt(.98);look=new THREE.Vector3(0,0,0).lerp(focus,k*.85);const angle=-.26+k*.86;desired=look.clone().add(new THREE.Vector3(Math.sin(angle)*120,105-k*65,Math.cos(angle)*140-k*74));
     if(k>.67&&rec){({desired,look}=inkCamera('victory',rec,c,box));}
-  }else if(rec&&INK.cut?.pl===rec.player&&(shot?.type==='crew42'||shot?.type==='wake'&&INK.cut.kind==='fly42')){
+  }else if(rec&&INK.cut?.pl===rec.player&&(shot?.type==='crew42'||shot?.type==='fly42'&&INK.cut.kind==='fly42')){
     ({desired,look}=lens42(rec,INK.cut))
   }else if(rec&&shot?.type==='service40'){
     const pose=lens40(rec);look=pose.p.clone();desired=look.clone().add(new THREE.Vector3(4,19,17).multiplyScalar(Math.max(1,1.1/S.camera.aspect)));
@@ -10067,7 +10086,7 @@ animMoveCar=async function(pl,res,opts={}){
    try{await usaBase.move(pl,res,{spd:(opts.spd||1)*(mode==='brief'?1.7:1)})}
    finally{if(rec){rec.signature=null;rec.steerFX=0;rec.yawFX=0}}
   }
-  if(generation===USA.generation){for(const gate of res.cornerCrossed||[]){const corner=S.usa?.corners.find(c=>c.index===gate.cornerLineIndex);usaEvent('corner',pl,{limit:gate.speedLimit,gate:gate.cornerLineIndex,summary:`Crossed ${corner?.name||'the corner'} · limit ${gate.speedLimit}`});}await readBeat(pl);if(generation!==USA.generation)return;USA.shot=null;if(!INK.manual)S.cam.dist=restoreDist;INK.manual=false;if(rec)rec.motion*=.5;camTick(0);}
+  if(generation===USA.generation){for(const gate of res.cornerCrossed||[]){const corner=S.usa?.corners.find(c=>c.index===gate.cornerLineIndex);usaEvent('corner',pl,{limit:gate.speedLimit,gate:gate.cornerLineIndex,gateLap:gate.gateLap,summary:`Crossed ${corner?.name||'the corner'} · limit ${gate.speedLimit}`});}await readBeat(pl);if(generation!==USA.generation)return;USA.shot=null;if(!INK.manual)S.cam.dist=restoreDist;INK.manual=false;if(rec)rec.motion*=.5;camTick(0);}
 };
 animSpinOut=async function(pl,opts={}){if(!USA.active){if(!TABLE.preview)usaStoryEvent('spin',pl,{stress:opts.stress,spins:opts.spins});return usaBase.spin(pl,opts)}const generation=USA.generation,restoreDist=S.cam.dist,rec=S.cars.get(pl.id);usaEvent('spin',pl,{stress:opts.stress,spins:opts.spins,summary:opts.summary});if(rec)rec.spinning=true;S.cam.dist=32;USA.shot=usaMode()==='instant'||UI.turbo?null:{type:'slide'};
   if(usaMode()==='instant'&&rec){rec.u=(pl.pos.idx+.5)/N();rec.laneVal=laneOffsetVal(pl.pos.lane);placeCarVisual(pl);}else await usaBase.spin(pl,opts);
@@ -10742,12 +10761,12 @@ const redlineBaseCam=camTick;camTick=function(dt){const r=redlineBaseCam(dt);if(
 const redlineBaseReadout=updateCircuitReadout;updateCircuitReadout=function(){
  redlineBaseReadout();const el=$('#circuitReadout');if(!el||TABLE.preview||!G)return;const p=G.players.find(x=>x.id===S.cam.followId)||viewP()||G.players[0];if(!p||p.finished)return;
  if(p.pit40?.step){
-  const k=p.pit40.step,txt='PIT '+k+' / '+spec40(p)+' · Limit 6';
+  const k=p.pit40.step,txt='Pit'+' '+k+' / '+spec40(p)+' · ≤6';
   const v=el.querySelector('.readout-value');if(v)changeText(v,txt);
   const row=el.querySelector('.rl-active-sector');if(row)row.hidden=true;
   TABLE.lastReadout='pit:'+k;return
  }
- const next=nextCornerFrom(p.pos.idx);if(next){const a=cornerAdjustments(next.corner.cornerLineIndex),b=el.querySelector('.readout-value b');if(b){changeText(b,Math.max(0,next.corner.speedLimit+a.limitMod+(p._turnLimitMod||0)));changeAttr(b,'title',a.overheat?'Overheat: overspeed costs 1 additional Heat':'Road-adjusted speed limit; card upgrades may modify it this turn');}}
+ const next=nextCornerFrom(p.pos.idx);if(next){const a=cornerAdjustments(next.corner.cornerLineIndex),b=el.querySelector('.readout-value b');if(b){changeText(b,Math.max(0,next.corner.speedLimit+a.limitMod+(p._turnLimitMod||0)+flying42(p)));changeAttr(b,'title',a.overheat?'Overheat: overspeed costs 1 additional Heat':'Road-adjusted speed limit; card upgrades may modify it this turn');}}
  const s=sectorForIdx(p.pos.idx),effect=redlineEffect(s?.token,G.weatherRoad?.weatherToken),zones=REDLINE.items.filter(x=>x.kind==='zone'&&x.cells.includes(p.pos.idx)&&(x.key!=='gravel'||isGravel(p.pos.idx,p.pos.lane)));
  let row=el.querySelector('.rl-active-sector');if(!row){row=document.createElement('button');row.className='rl-active-sector';row.onclick=()=>showRedlineSectors();el.appendChild(row);}const hide=!G.weatherRoad&&!zones.length;if(row.hidden!==hide)row.hidden=hide;
  changeText(row,[...(effect?[effect.glyph+' '+effect.label]:[]),...zones.map(z=>z.glyph+' '+z.label)].join(' · ')||'SECTOR / CLEAR ROAD');const color=effect?.color||zones[0]?.color||'#aa9c85';if(row.style.getPropertyValue('--sector-color')!==color)row.style.setProperty('--sector-color',color);changeAttr(row,'aria-label',row.textContent+'. Open road conditions');
@@ -10823,7 +10842,7 @@ drawTrackPreview=function(cv,t,sel){
  if(t.pit40){const coords=line40(t).getSpacedPoints(40).map(v=>p([v.x/220+.5,v.z/220+.5/t.aspect]));
  c.beginPath();for(const [x,y] of coords)c.lineTo(x,y);
  c.strokeStyle='#171919';c.lineWidth=10;c.stroke();c.strokeStyle='#ffc43e';c.lineWidth=5;c.stroke();
- c.fillStyle='#ffc43e';c.fillRect(coords[24][0]-6,coords[24][1]-6,12,12);c.font='italic bold 18px Arial';c.fillText('PIT',22,31)}
+ c.fillStyle='#ffc43e';c.fillRect(coords[Math.round(40*P40.box/P40.end)][0]-6,coords[Math.round(40*P40.box/P40.end)][1]-6,12,12);c.font='italic bold 18px Arial';c.fillText('PIT',22,31)}
 };
 const inkShowSettings=showUSAPresentationSettings;
 showUSAPresentationSettings=function(){
@@ -10839,7 +10858,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 42</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 45</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -10921,7 +10940,7 @@ function inkGauges(){
  twin.dataset.reading=key;twin.innerHTML=dial(varies?'BASE + ?':plan?'PLANNED':'SPEED',speed,16,false)+dial('TEMP',h,max,h>=max-1);
  if(usaMode()!=='instant')twin.querySelectorAll('.needle').forEach((el,i)=>el.animate?.([{transform:prior[i]||'rotate(-85deg)'},{transform:el.style.transform}],{duration:380,easing:'ease-out'}));}
  const position=[...G.players].sort((a,b)=>(a.finishRank??(a.dq30?100:99))-(b.finishRank??(b.dq30?100:99))||carSortKey(b)-carSortKey(a)).indexOf(p)+1;
- $('#gearLabel').textContent='P'+position+(p.pit40?' / '+tyreText41(p):'')+(p.pit40?.step?' / PIT '+p.pit40.step:'   /   GEAR '+(plan?UI.planGearTarget:p.gear));
+ $('#gearLabel').textContent='P'+position+(p.pit40?' / '+tyreText41(p):'')+(p.pit40?.step?' / PIT '+p.pit40.step+' · G'+(plan?UI.planGearTarget:p.gear):'   /   GEAR '+(plan?UI.planGearTarget:p.gear));
  $('#engineNum').dataset.label='HEAT';$('#dash').classList.toggle('hot',h>=max-1);
 }
 
@@ -12462,14 +12481,13 @@ usaStoryEvent=function(kind,p,d={}){
  if(kind==='corner'){
  const cc=G.track.corners.find(c=>c.cornerLineIndex===d.gate),adj=cc?cornerAdjustments(cc.cornerLineIndex):null;
  
- d={...d,limit:Math.max(0,d.limit+(adj?.limitMod||0)+(p?._turnLimitMod||0))};
+ d={...d,limit:Math.max(0,d.limit+(adj?.limitMod||0)+(p?._turnLimitMod||0)+(p?gateBonus43(p,d.gate,d.gateLap):0))};
  d.summary='Crossed '+(S.usa?.corners.find(c=>c.index===d.gate)?.name||'a corner')+' · limit '+d.limit+(adj?.overheat?' · overheat penalty':'');
  }
  if(['heat','lap'].includes(kind)&&p&&usaIsActive())logIncident(kind,p,d);
  const e=oldStory(kind,p,d);
  if(kind==='spin'&&d.spins===2)kind='double';if(!e||kind==='corner'&&INK.cut?.major)return e;
- if(kind==='slip'&&d.fly){cutInk('fly42',p,d);return e}
- if(kind==='lap'&&INK.cut?.kind==='fly42'&&INK.cut.pl===p)return e;
+
  if(kind==='lap'&&INK.cut?.pl===p&&['overtake','slip'].includes(INK.cut.kind)){
   const tag=INK.cut.el.querySelector('.cutText small');
   tag.prepend(usaMake('b','lastLap','Final lap'));
@@ -12485,7 +12503,7 @@ function inkMove(p,res,opts,passed,before,after){
  const data={spaces:res.rawSteps,opponent:q,count:passed.length,rival:q?.name,score:contest?.score,duel:contest?.duel,retake:contest?.retake};
  if(opts.slip){
  const target=opts.tow||passed[0]||G.players.find(q=>q!==p&&!q.removedFromTrack&&(q.pos.idx===stepForward(res.fromIdx)||q.pos.idx===res.fromIdx));
- usaEvent('slip',p,{...data,opponent:target,streak:opts.streak,fly:opts.fly,summary:(opts.fly?'Flying Start +'+opts.fly+' / ':'')+(opts.streak>1?towTitle(opts.streak)+' ×'+opts.streak:'Slipstream')+' +'+res.rawSteps+' spaces at unchanged speed.'});
+ usaEvent('slip',p,{...data,opponent:target,streak:opts.streak,summary:(opts.streak>1?towTitle(opts.streak)+' ×'+opts.streak:'Slipstream')+' +'+res.rawSteps+' spaces at unchanged speed.'});
  }else usaEvent(passed.length?'overtake':'move',p,data);
  if(!opts.slip&&!opts.finishBoost)INK.lastSpeed.set(p.id,res.rawSteps);
  const start=(G.track.lapsRequired-1)*N();
@@ -13402,7 +13420,7 @@ if(PHONE){
  document.addEventListener('visibilitychange',wake34);
 }
 // Japan: Pit Stops. Distances use grid centres; the bypass is wholly between T3 and T4.
-const P40={id:'japan_pit',laps:2,fork:33,merge:41,box:6,end:10,inCap:6,outCap:6};
+const P40={id:'japan_pit',laps:2,fork:34,merge:43,box:5,end:10,inCap:6,outCap:6};
 const base40=TRACKS.find(t=>t.id==='japan');
 TRACKS.push({...base40,id:P40.id,name:'Japan: Pit Stops',official:false,pit40:true,lapsRequired:P40.laps});
 GLOBAL_WORLD_STYLES[P40.id]={...GLOBAL_WORLD_STYLES.japan,subtitle:'Sakura Works  /  Infield service loop'};
@@ -13410,14 +13428,14 @@ SKY31[P40.id]=SKY31.japan;climates[P40.id]=climates.japan;
 function spec40(p){
  const a=p.pit40;
  if(!a)return '';
- if(a.step)return a.step<6&&!a.serviced?'Box in '+(6-a.step):'Exit in '+(10-a.step);
+ if(a.step)return a.step<P40.box&&!a.serviced?'Box in '+(P40.box-a.step):'Exit in '+(P40.end-a.step);
  if(p.lap<0)return 'Pit guide';
- if(p.lap>=G.track.lapsRequired-1&&(a.lap===p.lap||p.pos.idx>33||p.finished))return 'Pits closed';
- if(a.lap===p.lap||p.pos.idx>33)return 'Pit next lap';
- return (a.call?'Box':'Pit')+' · '+(34-p.pos.idx);
+ if(p.lap>=G.track.lapsRequired-1&&(a.lap===p.lap||p.pos.idx>P40.fork||p.finished))return 'Pits closed';
+ if(a.lap===p.lap||p.pos.idx>P40.fork)return 'Pit next lap';
+ return (a.call?'Box':'Pit')+' · '+(P40.fork+1-p.pos.idx);
 }
 function canBox40(p){
- return !!p.pit40&&!p.pit40.step&&p.lap>=0&&p.lap<G.track.lapsRequired&&p.pit40.lap!==p.lap&&p.pos.idx>=18&&p.pos.idx<=33
+ return !!p.pit40&&!p.pit40.step&&p.lap>=0&&p.lap<G.track.lapsRequired&&p.pit40.lap!==p.lap&&p.pos.idx>=18&&p.pos.idx<=P40.fork
 }
 function supply40(p){
  const stock=buildUpgradeDeck('all').filter(c=>c.type==='upgrade');
@@ -13432,7 +13450,7 @@ function fit40(p,c,i){
  c.slot40=i;c.uses40=0;p.pit40.slots[i]=c.id;return c
 }
 function issue40(p){
- const a=p.pit40={rules:42,step:0,lap:-1,slots:[null,null,null],burns:0,stops:[],call:false};
+ const a=p.pit40={rules:45,step:0,lap:-1,slots:[null,null,null],burns:0,stops:[],call:false};
  // Factory cars run people through the same three-slot rules as custom garage builds.
  if(!G.modules.garage){
   p.deck=p.deck.filter(c=>c.type!=='upgrade'&&c.printValue!=='heat');
@@ -13499,15 +13517,18 @@ function title41(step){
 }
 function pitGoal41(p){
  const a=p.pit40;
- if(!a.step)return Math.min(6,33-p.pos.idx||6);
- return (a.step<6&&!a.serviced?6:10)-a.step
+ if(!a.step)return Math.min(P40.inCap,P40.fork-p.pos.idx||P40.box);
+ return (a.step<P40.box&&!a.serviced?P40.box:P40.end)-a.step
 }
 function estimate40(p){
  const a=p?.pit40;
- if(!a||UI.handMode!=='plan'||!(a.step||a.call))return;
+ if(!a||UI.handMode!=='plan')return;
+ if(!a.step&&!a.call){
+  document.querySelectorAll('#pitGrid44 .hit').forEach(c=>c.classList.remove('hit'));return
+ }
  const cards=p.hand.filter(c=>UI.selected.includes(c.id)),msg=$('#dockMsg');
- const fork=a.step?0:33-p.pos.idx;
- const target=a.step?pitGoal41(p):fork+6;
+ const fork=a.step?0:P40.fork-p.pos.idx;
+ const target=a.step?pitGoal41(p):fork+P40.box;
  let low=0,high=0,heat=0;
  const basics=[...p.deck,...p.discard].filter(c=>c.type==='basic').map(c=>c.value);
  for(const c of cards){
@@ -13517,68 +13538,121 @@ function estimate40(p){
   high+=Math.max(...values)+flips*(basics.length?Math.max(...basics):0);
   heat+=c.payHeatCost||0
  }
- const shift=a.step?0:shiftHeatCost(p,UI.planGearTarget);
- const k=a.step+low-fork;
+ const shift=shiftHeatCost(p,UI.planGearTarget);
+ const clutter44=p.hand.filter(canPlay).length<UI.planGearTarget;
+ const k=a.step+low-fork,aim=!clutter44&&cards.length&&low===high&&k>0&&(a.step||low<=6)?landing43(p,k):null;
  let label='';
- if(!cards.length)label=a.step?'Any number · Aim for '+target+' speed':'Entry ≤ 6 · '+fork+' to fork · 6 to box';
+ if(clutter44)label='Cluttered · No move · Gear 1!';
+ else if(!cards.length)label=a.step?'Aim for '+target+' · Exit ≤6':'Entry ≤ 6 · '+fork+' to fork · '+P40.box+' to box';
  else if(heat+shift>p.engine.length)label='Low Heat · replacement flip';
  else if(low!==high)label='Speed '+low+'–'+high+' · '+(high>6?(!a.step?'Risk: miss entry':'Watch exit speed'):'Target '+target);
  else if(!a.step&&k<=0)label='Speed '+low+' · '+(-k)+' to fork';
  else if(!a.step&&low>6)label='Speed '+low+' · Miss entry!';
- else if(k>=10)label='Exit '+low+' · '+(!findBestSpot(41)?'Merge blocked':low>6?'+2 Stress!':'Flying Start +'+(p.lap===0?1:3));
- else label='Pit '+k+' · '+(a.serviced?(10-k)+' to exit':allowance41(k)+' free swap'+(allowance41(k)===1?'':'s'));
+ else if(aim&&!aim.to)label='Pit full · Call held';
+ else if(aim&&aim.to===a.step)label='Hold · No open space ahead';
+ else if(aim&&aim.to<P40.end)label=(aim.to<Math.min(P40.end,k)?'Traffic → ':'')+'Pit'+' '+aim.to+' · '+(a.serviced?(P40.end-aim.to)+' to exit':title41(aim.to));
+ else if(k>=P40.end)label='Exit '+low+' · '+(!findBestSpot(P40.merge)?'Merge blocked':low>6?'+2 Stress!':'Flying Start +'+(p.lap===0?1:3));
+ else label='Pit '+k+' · '+(a.serviced?(P40.end-k)+' to exit':allowance41(k)+' free swap'+(allowance41(k)===1?'':'s'));
  msg.textContent=label;
  msg.style.color=label.includes('!')||label.includes('Risk:')?'#ffab62':'';
- const box=$('#gearBox .aim41');
- if(box)for(const [i,b] of [...box.children].entries())b.classList.toggle('hit',cards.length>0&&low===high&&Math.min(10,k)===i+1)
+ const box=$('#pitGrid44 .aim41');
+ if(box)for(const cell of box.querySelectorAll('b'))cell.classList.toggle('hit',!!aim&&aim.to>a.step&&aim.to===+cell.dataset.k)
 }
+// Pit spaces are physically separate from the main course. Cars advance
+// by one step; as on track, pass through traffic but stop at the last open spot.
+function occupant43(step,except){
+ return G.players.find(q=>q!==except&&q.pit40?.step===step)
+}
+function pitIdx45(k){return P40.fork+Math.floor(k*(P40.merge-P40.fork)/P40.end)}
+function landing43(p,target){
+ const from=p.pit40.step;
+ if(target>=P40.end){
+  const merge=findBestSpot(P40.merge);
+  if(merge)return {to:P40.end,placed:merge}
+ }
+ for(let to=Math.min(P40.end-1,target);to>from;to--){
+  if(!occupant43(to,p))return {to,placed:{idx:pitIdx45(to),lane:0}}
+ }
+ return {to:from,placed:{...p.pos}}
+}
+
 function split40(p,speed){
- const a=p.pit40,from=a.step;
- const approach=from?0:P40.fork-p.pos.idx;
+ const a=p.pit40,from=a.step,approach=from?0:P40.fork-p.pos.idx;
  if(!from){
   if(!a.call||!canBox40(p)||speed<=approach)return;
-  a.call=false;a.lap=p.lap;
   if(speed>P40.inCap){
+   a.call=false;a.lap=p.lap;
    a.misses=(a.misses||0)+1;
    log('<b>'+safeText(p.name)+'</b> · Missed pit entry: '+speed+' exceeds 6. Staying on track.','warn');
    toast(p.name+' · Missed entry / '+speed+' > 6','hot');
    return
   }
-  a.serviced=false;
+ }
+ const target=from+speed-approach,{to,placed}=landing43(p,target);
+ if(!from){
+  if(!to){
+   a.queue43=(a.queue43||0)+1;
+   log('<b>'+safeText(p.name)+'</b> · Entry full. Pit call stays on.','warn');
+   toast(p.name+' · Pit full / Call held','hot');
+   return moveSteps(p,approach,{countCorners:true})
+  }
+  a.call=false;a.lap=p.lap;a.serviced=false;
   a.wear=0;rubber41(p);
   log('<b>'+safeText(p.name)+'</b> · Fresh tyres on entry.','good');
   a.stops.push({lap:p.lap+1,entry:G.round,entrySpeed:speed,parts:[],stress:0})
  }
- const stop=a.stops.at(-1);
- const target=from+speed-approach;
- const exit=target>=10&&findBestSpot(41);
- const to=exit?10:Math.min(9,target);
- const blocked=target>=10&&!exit;
- const penalty=!!exit&&speed>P40.outCap;
- const placed=exit||{idx:33+Math.floor(to*8/10),lane:1};
+ const stop=a.stops.at(-1),exit=to===P40.end,blocked=to<Math.min(P40.end,target),penalty=exit&&speed>P40.outCap;
+ if(blocked)stop.delays43=(stop.delays43||0)+1;
  if(exit){
   stop.exit=G.round;stop.exitSpeed=speed;stop.fly42=penalty?0:(p.lap===0?1:3);
+  stop.gate43=nextCornerFrom(placed.idx).corner.cornerLineIndex;
   if(penalty){
    addStressToHand(p,2);stop.stress=2;
    toast(p.name+' · Pit exit / +2 Stress','hot')
   }
  }
  const grant=!exit&&!a.serviced&&to>from?allowance41(to):0;
- const detail=exit?'Exit at '+speed+(penalty?' · +2 Stress in hand':' · Flying Start +'+stop.fly42+' ready'):blocked?'Main track full · Hold at pit 9':'Space '+to+' / 9'+(grant?' · '+title41(to)+' · Up to '+grant+' free':' · '+(10-to)+' to exit');
- log('<b>'+safeText(p.name)+'</b> · '+detail,penalty?'warn':'good');
+ const detail=exit?'Exit at '+speed+(penalty?' · +2 Stress in hand':' · Corner limit +'+stop.fly42+' ready'):
+  (blocked?'Traffic · ':'')+'Pit'+' '+to+(grant?' · '+title41(to)+' · Up to '+grant+' free':' · '+(P40.end-to)+' to exit');
+ log('<b>'+safeText(p.name)+'</b> · '+detail,penalty||blocked?'warn':'good');
  const res={cornerCrossed:[],crossedFinishFinal:false,fromIdx:p.pos.idx,fromLane:p.pos.lane,rawSteps:approach+to-from,placed,
-  pit:{from,to,approach,waiting:blocked,service:!!grant,exit:!!exit,detail}};
+  pit:{from,to,approach,waiting:blocked&&to===from,service:!!grant,exit,detail}};
  a.step=exit?0:to;a.offer=grant;
- p.gear=Math.min(p.gear,2);p.pos={...placed};p.pitTurn40=true;
+ p.pos={...placed};p.pitTurn40=true;
  return res
 }
+
+function gateBonus43(p,idx,lap=p.lap){
+ const s=p.pit40?.stops.at(-1);
+ if(!s||s.exit==null||s.stress||!s.fly42||s.lap!==lap+1||s.used42||p.pit40.step)return 0;
+ return idx>=s.gate43&&!s.checked43?.includes(idx)?s.fly42:0
+}
+function flying42(p){
+ if(!p.pit40||p.finished)return 0;
+ return gateBonus43(p,nextCornerFrom(p.pos.idx).corner.cornerLineIndex)
+}
+async function fire43(p,c,fly,limit,speed){
+ const s=p.pit40.stops.at(-1);
+ (s.checked43??=[]).push(c.cornerLineIndex);
+ s.used42=!G.track.corners.some(g=>g.cornerLineIndex>c.cornerLineIndex);
+ const summary='Flying Start · Corner limit +'+fly+' → '+limit+' / Speed '+speed;
+ log('<b>'+safeText(p.name)+'</b> · '+summary,'good');
+ dockInfo({step:'Flying Start +'+fly,msg:'Corner limit <b>'+limit+'</b> · Speed '+speed,speed});
+ usaEvent('fly42',p,{fly,limit,speed,summary});
+ if(INK.cut?.kind!=='fly42'||INK.cut.pl!==p)return;
+ S.cam.followId=p.id;
+ const shot=USA.shot={type:'fly42'};
+ cue24('apex',{streak:fly});inkDelay(()=>cue24('boost'),INK.cut.life*.25);
+ try{await readBeat(p)}finally{if(USA.shot===shot)USA.shot=null}
+}
+
 function aiRefit41(p,count){
  const a=p.pit40,m=market40();
  const old=installed40(p);
  const slots=[0,1,2].sort((i,j)=>(old[i]?2-old[i].uses40:0)-(old[j]?2-old[j].uses40:0));
  const needs=slots.filter(i=>!old[i]||old[i].uses40).length;
- if(a.step<6&&count<needs&&a.step+6<10)return [];
- if(a.step<6&&count<needs&&a.step!==5&&p.hand.some(c=>canPlay(c)&&c.value===6-a.step))return [];
+ if(a.step<P40.box&&count<needs&&a.step+P40.outCap<P40.end)return [];
+ if(a.step<P40.box&&count<needs&&a.step!==P40.box-1&&p.hand.some(c=>canPlay(c)&&c.value===P40.box-a.step))return [];
  const score=c=>Math.max(c.value||0,...(c.choices||[]))+2.5*(c.plus||0)+(c.cool||0)*(p.engine.length<3?2:1)+(c.slipBonus||0)*1.25+(c.limitMod||0)*1.3+(c.reduceStress||0)*.7-(c.payHeatCost||0)*(p.engine.length<=2?3:1);
  const best=m.row.map((c,j)=>({j,v:score(c)})).sort((x,y)=>y.v-x.v);
  return slots.slice(0,Math.min(count,best.length)).flatMap((i,h)=>!old[i]||old[i].uses40||score(old[i])<best[h].v?[[i,best[h].j]]:[])
@@ -13608,7 +13682,7 @@ async function service41(p){
  
  const picks=p.isAI?aiRefit41(p,limit):await garage41(p,limit);
  if(!raceLive(token))throw BEAT_CANCEL;
- if(!picks||a.serviced||!a.step||(!picks.length&&p.isAI&&a.step!==6))return;
+ if(!picks||a.serviced||!a.step||(!picks.length&&p.isAI&&a.step!==P40.box))return;
  const ids=new Set(),slots=new Set(),pairs=[];
  for(const [i,j] of picks){
   if(![0,1,2].includes(i)||slots.has(i)||ids.has(j)||!m.row[j]||pairs.length>=limit)throw Error('Invalid refit');
@@ -13628,24 +13702,51 @@ async function service41(p){
 function upgradeSave41(){
  if(G.track?.id!==P40.id)return;
  for(const p of G.players){
-  const a=p.pit40;if(!a||a.rules===42)continue;if(a.rules===41){a.rules=42;lapWear41(p,true);continue}
+  const a=p.pit40;if(!a||a.rules>=41)continue
   const owed=(a.ordered||[]).filter(o=>!o.fitted).map(o=>[o.slot,o.part]);
   if(owed.length)install41(p,owed);
   a.serviced=!!a.step&&!!a.stops.at(-1)?.parts.length;
-  a.rules=42;delete a.ordered;delete a.delivery;lapWear41(p,true)
+  delete a.ordered;delete a.delivery
+ }
+ const old=G.players.filter(p=>p.pit40&&p.pit40.rules!==45);
+ if(!old.length)return;
+ // Older builds allowed piles. Preserve service history, move excess cars
+ // to the closest unused bay (behind first), without issuing new service.
+ const reserved=new Set(G.players.filter(q=>q.pit40?.rules===45&&q.pit40.step).map(q=>q.pit40.step));
+ for(const p of old){
+  const a=p.pit40;a.rules=45;lapWear41(p,true);
+  const s=a.stops.at(-1);
+  if(s?.exit!=null&&s.fly42&&!s.used42&&p.lap+1===s.lap){
+   s.gate43=nextCornerFrom(P40.merge).corner.cornerLineIndex;
+   s.checked43=G.track.corners.filter(g=>g.cornerLineIndex>=s.gate43&&g.cornerLineIndex<=p.pos.idx).map(g=>g.cornerLineIndex)
+  }
+ }
+ for(const p of old.filter(p=>p.pit40.step).sort((p,q)=>q.pit40.step-p.pit40.step)){
+  const a=p.pit40;
+  const target=clamp(a.step-6+P40.box,1,P40.end-1);
+  const order=Array.from({length:P40.end-1},(_,j)=>j+1).sort((x,y)=>Math.abs(x-target)-Math.abs(y-target)||x-y);
+  const slot=order.find(k=>!reserved.has(k));
+  reserved.add(slot);a.step=slot;p.pos={idx:pitIdx45(a.step),lane:0}
  }
 }
 function choosePit40(p){
  const a=p.pit40;if(!a)return;
  if(!a.step){
+  if(rank33(p)===2&&canBox40(p)){
+   if(a.defer45!==p.lap&&p.pos.idx>=P40.fork-10&&G.players.filter(q=>q.pit40?.step).length>=2){
+    a.defer45=p.lap;
+    log('<b>'+safeText(p.name)+'</b> · Pit traffic · Staying out on lap '+(p.lap+1)+'.')
+   }
+   if(a.defer45===p.lap){a.call=false;return}
+  }
   if(canBox40(p)&&!a.call){
    const empty=a.slots.filter(x=>!x).length;
    const early=p.lap===0&&(rank33(p)>0||empty||p.engine.length<=2);
    a.call=early||!!a.wear||empty>=2;
   }
-  if(!a.call||!canBox40(p)||p.pos.idx<23)return
+  if(!a.call||!canBox40(p)||p.pos.idx<P40.fork-10)return
  }
- // Outside the lane, aim for the fork under normal gear rules. Inside, any subset is legal.
+ // Use normal shifting and card counts on both sides of the fork.
  const cards=p.hand.filter(canPlay),goal=pitGoal41(p),expected=spec33(p).mean;
  let best=-Infinity,pick=[],gear=p.gear;
  const seen=new Map();
@@ -13655,15 +13756,15 @@ function choosePit40(p){
   if(seen.has(key)&&seen.get(key)<=risk)return;
   seen.set(key,risk);
   if(arr.length){
-   const g=a.step?p.gear:arr.length;
-   const fee=a.step?0:shiftHeatCost(p,g);
-   if((a.step||Math.abs(g-p.gear)<=2)&&cost+fee<=p.engine.length){
-    const over=sum>6&&(a.step?sum+a.step>=10:sum>33-p.pos.idx);
+   const g=arr.length;
+   const fee=shiftHeatCost(p,g);
+   if(Math.abs(g-p.gear)<=2&&cost+fee<=p.engine.length){
+    const over=sum>6&&(a.step?sum+a.step>=P40.end:sum>P40.fork-p.pos.idx);
     const score=-Math.abs(sum-goal)*3-risk-(fee+cost)*1.5-(over?18:0)-(sum<1?25:0);
     if(score>best){best=score;pick=arr;gear=g}
    }
   }
-  if(i>=cards.length||sum>10||(!a.step&&arr.length>=4))return;
+  if(i>=cards.length||(!a.step&&sum>10)||arr.length>=4)return;
   const c=cards[i];
   search(i+1,arr,sum,cost,risk);
   const flips=c.type==='stress'?1:c.plus||0;
@@ -13672,46 +13773,60 @@ function choosePit40(p){
  search(0,[],0,0,0);
  if(!pick.length){
   if(!a.step)return;
-  pick=cards.slice(0,1)
+  gear=Math.max(1,p.gear-1);
+  pick=cards.slice(0,gear)
  }
- if(!a.step&&!applyShift(p,gear).ok)return;
+ if(!applyShift(p,gear).ok)return;
  p.planned={gearTarget:gear,cards:pick.map(c=>c.id),locked:true};
  return true
 }
 function pitPose41(r){
  const a=r.player?.pit40;
- if(!a?.step)return null;
- const peers=G.players.filter(p=>p.pit40?.step===a.step);
- const index=peers.indexOf(r.player),n=peers.length;
- const v=branch40(a.step);
- if(n===1)return v;
- const cols=n<=4?2:Math.ceil(n/2),rows=Math.ceil(n/cols);
- const scale=n<=2 ? .86 : n<=6 ? .59 : .45;
- const count=Math.min(cols,n-Math.floor(index/cols)*cols);
- const side=(index%cols-(count-1)/2)*(5.7/cols);
- v.p.addScaledVector(v.t,(Math.floor(index/cols)-(rows-1)/2)*3.5);
- v.p.x-=v.t.z*side;v.p.z+=v.t.x*side;
- v.size=scale;
- return v
+ return a?.step?branch40(a.step):null
 }
 function spread41(){
  for(const rec of S.cars.values())if(rec.player?.pit40?.step&&!rec.move40)paint40(rec)
 }
 function laneDash41(gb,p){
- gb.innerHTML='<div class="aim41">'+Array.from({length:10},(_,i)=>'<b class="'+(i+1===p.pit40.step?'now ':'')+(i===5?'bay':'')+'">'+(i===9?'›':i+1)+'</b>').join('')+'</div>';
- gb.firstChild.setAttribute('aria-label','Pit position '+p.pit40.step+' of 9. Box at 6. Exit at 10.')
+ const box=usaMake('div','aim41 queue43'),labels=[];
+ for(let k=1;k<=P40.end;k++){
+  const car=k===P40.end?null:occupant43(k);
+  const busy=k===P40.end&&!findBestSpot(P40.merge);
+  const cell=usaMake('b',car===p?'now':car||busy?'taken43':k===P40.box?'bay':'',k===P40.end?P40.merge+1:k);
+  if(k===P40.end){cell.style.flex='1.5';cell.style.borderLeft='2px solid #78ead5'}
+  const desc=(k===P40.end?'Merge':'Pit '+k)+(car?' · '+car.name:busy?' · blocked':' · open');
+  cell.title=desc;cell.setAttribute('aria-label',desc);cell.dataset.k=k;
+  if(car){cell.style.setProperty('--paint',car.color.css);labels.push(desc)}
+  box.append(cell)
+ }
+ box.setAttribute('aria-label','Pit traffic. '+labels.join('. '));
+ box.title='Yellow: you. Team stripe: occupied. Mint: projected landing.';
+ gb.replaceChildren(box)
 }
+function map43(p){
+ let marks='';
+ for(let i=0;i<=10;i++){
+  const x=28+i*45.4,y=136-Math.sin(i*Math.PI/10)*77;
+  const car=p&&i>0&&i<10?occupant43(i):null;
+  const color=i===5?'#ed4a2b':i===4||i===6?'#ffbe39':i===0||i===10?'#ffefd1':i<5?'#ffcf76':'#75e2c8';
+  if(car)marks+='<circle cx="'+x+'" cy="'+y+'" r="20" fill="none" stroke="'+car.color.css+'" stroke-width="5"/>';
+  marks+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="'+color+'"/><text x="'+x+'" y="'+(y+7)+'" font-size="21" fill="'+(i===5?'white':'#181919')+'">'+(i===0?35:i===10?44:i)+'</text>'
+ }
+ const line=Array.from({length:11},(_,i)=>[28+i*45.4,136-Math.sin(i*Math.PI/10)*77]);
+ return '<svg viewBox="0 0 510 200" role="img" aria-label="Grid 35 to 44. Nine spaces on track or ten via service at pit 5."><path fill="#1c1d1d" d="M0 0H510V200H0Z"/><path fill="#ed4a2b" d="M178 0H344L328 34H162Z"/><g font-size="21" fill="#fff0d0"><text x="255" y="24">BOX 05  /  ×3</text><text x="69" y="32" fill="#ffca61">IN ≤ 6</text><text x="442" y="32" fill="#75e2c8">OUT ≤ 6</text></g><path d="M28 136H482" stroke="#59554b" stroke-width="28"/><polyline points="'+line.join(' ')+'" stroke="#47443e" stroke-linejoin="round" fill="none" stroke-width="34"/>'+marks+'<text x="255" y="143" fill="#fff3dc" font-size="20">STAY OUT   /   9 SPACES →</text><text x="255" y="184" fill="#75e2c8" font-size="19">MERGE 44   /   2 SPACES TO LIMIT 5</text></svg>'
+}
+
 function report41(a){
- return a.stops.map(s=>'L'+s.lap+' · '+(s.landing?'P'+s.landing+' / ':'')+s.parts.length+' fitted'+(s.crew42?' · Cooled '+s.crew42.heat+' / Cleared '+s.crew42.stress+' Stress':'')+(s.used42?' · Flying Start +'+s.fly42:'')+(s.stress?' · +'+s.stress+' Stress':'')).join(' / ')||'Stayed out'
+ return a.stops.map(s=>'L'+s.lap+' · '+(s.landing?'P'+s.landing+' / ':'')+s.parts.length+' fitted'+(s.crew42?' · Cooled '+s.crew42.heat+' / Cleared '+s.crew42.stress+' Stress':'')+(s.checked43?.length?' · Limit +'+s.fly42+' ×'+s.checked43.length:'')+(s.stress?' · +'+s.stress+' Stress':'')).join(' / ')||'Stayed out'
 }
 
 function skipAction40(p,a){return p.pitTurn40&&['accelerate','draft','slipBonus','doubleSlip'].includes(a.type)}
 function line40(t){
  const V=THREE.Vector3,pt=i=>t.spacePath[i*8+4],H=220/t.aspect;
- return new THREE.CatmullRomCurve3([pt(33),[.471,.780],[.402,.67],[.33,.65],[.273,.674],[.235,.739],[.215,.86],pt(41)].map(([x,y])=>new V((x-.5)*220,0,(y-.5)*H)),false,'centripetal')
+ return new THREE.CatmullRomCurve3([pt(P40.fork),[.422,.80],[.371,.701],[.306,.660],[.24,.67],[.175,.712],[.127,.798],pt(P40.merge)].map(([x,y])=>new V((x-.5)*220,0,(y-.5)*H)),false,'centripetal')
 }
 function branch40(step){
- const curve=S.line40,k=clamp(step/10,0,1);
+ const curve=S.line40,k=clamp(step/P40.end,0,1);
  return {p:curve.getPointAt(k),t:curve.getTangentAt(k)}
 }
 function paint40(r){
@@ -13728,9 +13843,9 @@ function lens40(r){
 async function travel40(pl,res){
  const a=res.pit,r=S.cars.get(pl.id),gen=USA.generation;
  if(!a.from)log('<b>'+safeText(pl.name)+'</b> · BOX / lap '+(pl.lap+1)+' · limit 6');
- if(a.exit)log('<b>'+safeText(pl.name)+'</b> merged safely at grid 42.');
- const label=a.service?'Service bay':a.waiting||!res.rawSteps?'Hold position':a.exit?'Back on track':a.to<6?'Pit entry':'Pit exit';
- dockInfo({step:pl.name+' / '+label,msg:a.detail||(a.waiting?'Traffic ahead. Hold for a clear space.':a.exit?'Grid 42 · limit released next turn.':'Limit 6 · '+(a.to<6?(6-a.to)+' to service':(10-a.to)+' to merge'))});
+ if(a.exit)log('<b>'+safeText(pl.name)+'</b> merged at grid '+(P40.merge+1)+'.');
+ const label=a.service?'Service bay':a.waiting||!res.rawSteps?'Hold position':a.exit?'Back on track':a.to<P40.box?'Pit entry':'Pit exit';
+ dockInfo({step:pl.name+' / '+label,msg:a.detail||(a.waiting?'Traffic ahead. Hold for a clear space.':a.exit?'Grid '+(P40.merge+1)+' · Check for a slipstream.':'Limit 6 · '+(a.to<P40.box?(P40.box-a.to)+' to service':(P40.end-a.to)+' to merge'))});
  INK.lastSpeed.set(pl.id,res.rawSteps);USA.progress.set(pl.id,pl.lap*60+pl.pos.idx);
  if(!r)return;
  const l=r.laneVal,end=laneOffsetVal(pl.pos.lane),from=(res.fromIdx+.5)/60;
@@ -13744,8 +13859,12 @@ async function travel40(pl,res){
     r.move40=poseAt(from+u/60,l*(1-ramp25(0,a.approach,u)));
    }else{
     const step=a.from+u-a.approach,v=branch40(step);
+    // Draw a brief pass around parked cars. Only the centre line can be occupied.
+    let sway=0;
+    for(let j=a.from+1;j<a.to;j++)if(occupant43(j,pl))sway=Math.max(sway,1-ramp25(.16,1,Math.abs(step-j)));
+    if(sway){v.p.x+=v.t.z*2.32*sway;v.p.z-=v.t.x*2.32*sway;v.size=1-.18*sway}
     if(!a.approach&&!a.from)v.p.lerp(poseAt(from,l).p,1-ramp25(0,1,step));
-    if(a.exit&&step>9){const merge=poseAt(41.5/60,end);v.p.lerp(merge.p,ramp25(9,10,step));v.t.lerp(merge.t,ramp25(9,10,step)).normalize()}
+    if(a.exit&&step>P40.end-1){const merge=poseAt((P40.merge+.5)/60,end);v.p.lerp(merge.p,ramp25(P40.end-1,P40.end,step));v.t.lerp(merge.t,ramp25(P40.end-1,P40.end,step)).normalize()}
     r.move40=v
    }
    paint40(r)
@@ -13761,14 +13880,14 @@ function pitOrder40(p){
  const label=()=>{
  button.textContent=spec40(p)+'  /  '+a.slots.filter(Boolean).length+' fitted';
  button.classList.toggle('armed',a.call||!!a.step);
- if(canBox40(p))button.textContent=(a.call?'Box on':'Pit plan')+' · '+(34-p.pos.idx)+' away';
+ if(canBox40(p))button.textContent=(a.call?'Box on':'Pit plan')+' · '+(P40.fork+1-p.pos.idx)+' away';
  const fly=flying42(p);
  if(fly){button.textContent='Flying Start +'+fly;button.classList.add('armed')}
  button.setAttribute('aria-label',button.textContent+' · Open pit strategy');
- $('#dockStep').textContent=p.name+' / '+(a.step?'Limit 6':a.call?'Box this lap':'Shift & play');
- $('#dockMsg').style.color='';$('#dockMsg').textContent=a.step?'Any number of cards. '+spec40(p)+'.':canBox40(p)?(a.call?'Box confirmed. Tap to cancel.':'Choose Pit plan to divert, or race on.'):fly?'Next slipstream this lap: +'+fly+' space'+(fly===3?'s. Draft up to 3 behind.':'. Normal range.'):'Each upgrade lasts two plays. Tap for pit strategy.';
+ $('#dockStep').textContent=p.name+' / '+(a.step?'Pit '+a.step+' · Exit ≤6':a.call?'Box this lap':'Shift & play');
+ $('#dockMsg').style.color='';$('#dockMsg').textContent=a.step?'Match your cards to your gear.':canBox40(p)?(a.call?'Box confirmed. Tap to cancel.':'Choose Pit plan to divert, or race on.'):fly?'Corner limits +'+fly+' this lap. Next: '+Math.max(0,nextCornerFrom(p.pos.idx).corner.speedLimit+cornerAdjustments(nextCornerFrom(p.pos.idx).corner.cornerLineIndex).limitMod+fly)+'.':'Each upgrade lasts two plays. Tap for pit strategy.';
  };
- button.onclick=()=>brief40(p,label);
+ button.onclick=()=>brief40(p,()=>{label();refreshPlanConfirm()});
  $('#dockBtns').prepend(button);label()
 }
 
@@ -13781,8 +13900,7 @@ function panel40(k,title){
 }
 function brief40(p,refresh){
  const [d,body,foot]=panel40(String(p?G.track.lapsRequired:P40.laps).padStart(2,'0')+' LAPS','Japan: Pit Stops');
- const nodes=Array.from({length:11},(_,i)=>[29+i*45,115-Math.sin(i*Math.PI/10)*63]);
- body.innerHTML='<svg viewBox="0 0 510 158" aria-label="Pit route, from grid 34 to grid 42"><path d="M0 115H510" stroke="#545454" stroke-width="20"/><path d="M0 115H510" stroke="#eee" stroke-width="1" stroke-dasharray="9"/><polyline points="'+nodes.join(' ')+'" stroke="#232425" stroke-linejoin="round" fill="none" stroke-width="21"/>'+nodes.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===6?16:11)+'" fill="'+(i===6?'#e13719':i>6?'#65ddcd':'#ffbb2f')+'"/><text x="'+x+'" y="'+(y+5)+'" fill="'+(i===6?'white':'#161616')+'">'+(i===6?'6':i===0?'34':i===10?'42':i)+'</text>').join('')+'<text x="57" y="150">IN / 6</text><text x="451" y="150">OUT / 6</text><text x="299" y="27">BOX ×3</text><text x="250" y="121" fill="#fff">STAY OUT  →  8 SPACES</text></svg>';
+ body.innerHTML=map43(p);
  if(p?.pit40){
   const a=p.pit40;
   body.append(usaMake('h3','',p.name+' / '+(flying42(p)?'Flying Start +'+flying42(p)+' ready':spec40(p))+' · '+a.burns+' burned'));
@@ -13791,7 +13909,7 @@ function brief40(p,refresh){
   for(const c of installed40(p))tray.append(usaMake('span','',c?cardName(c)+' · '+(2-c.uses40)+' left':'Open slot'));
   body.append(tray);preview40(body,p)
  }
- body.insertAdjacentHTML('beforeend','<p><b>Tyre wear.</b> Finish a lap without pitting and only even basic Speed cards lose 1 (2 → 1, 4 → 3), including flips. Pit on lap 1 to start lap 2 fresh, or pit later to restore speed from the next play. No refit required.</p><p><b>Two plays per upgrade.</b> The second play resolves, then the card burns. Discards and flips don’t count. Basic cards stay in circulation.</p><p><b>Box or stay out.</b> On any lap, call ahead during planning from grid 19 to 34. The order holds until you enter or cancel. Pit stops are optional.</p><p><b>Entry limit 6.</b> Racing gears apply until you enter. Cross the fork after grid 34 at a total revealed speed of 6 or less. A faster crossing misses the pits for this lap. Space 1 is the first step after the fork.</p><p><b>One free refit per visit.</b> Land on 6 for up to three swaps, 5 or 7 for two, and any other pit space for one. Skip to try again before merging. Confirming swaps includes Pit Crew Service. You can also take service alone. Either uses your one stop.</p><p><b>Pit Crew Service.</b> Before refilling, move Heat from hand to engine and Stress from hand to discard. Space 6 clears all of both, 5 or 7 clears up to two of each, other spaces clear one of each.</p><p><b>Free selection.</b> Once inside, play any number of playable cards, at least one if possible. Other cars can share your space. No boost, draft or slipstream inside.</p><p><b>Exit limit 6.</b> Rejoin at grid 42 on step 10. Speed above 6 adds two Stress to your hand on release. Excess movement is lost. If both main-track lanes are full, wait on 9.</p><p><b>Flying Start.</b> Exit at 6 or less to extend your next successful slipstream this lap. Lap 1: +1 space at normal range. Lap 2: +3 spaces and draft from up to 3 spaces behind. Corner speed stays the same. No bonus on the merge turn.</p><p><b>Shared conveyor.</b> Chosen parts leave, then the oldest two unsold parts roll off after each pit turn, or once per round if nobody pits.</p>');
+ body.insertAdjacentHTML('beforeend','<p><b>Tyre wear.</b> Finish a lap without pitting and only even basic Speed cards lose 1 (2 → 1, 4 → 3), including flips. Pit on lap 1 to start lap 2 fresh, or pit later to restore speed from the next play. No refit required.</p><p><b>Two plays per upgrade.</b> The second play resolves, then the card burns. Discards and flips don’t count. Basic cards stay in circulation.</p><p><b>Box or stay out.</b> On any lap, call ahead during planning from grid 19 to 35. The order holds until you enter or cancel. Pit stops are optional.</p><p><b>Entry limit 6.</b> Cross the fork after grid 35 at a total revealed speed of 6 or less. A faster crossing misses the pits for this lap. Space 1 is the first step after the fork.</p><p><b>One free refit per visit.</b> Land on 5 for up to three swaps, 4 or 6 for two, and any other pit space for one. Skip to try again before merging. Confirming swaps includes Pit Crew Service. You can also take service alone. Either uses your one stop.</p><p><b>Pit Crew Service.</b> Before refilling, move Heat from hand to engine and Stress from hand to discard. Space 5 clears all of both, 4 or 6 clears up to two of each, other spaces clear one of each.</p><p><b>Shift &amp; play.</b> Keep your gear on entry and exit. Hold or shift one gear for free. Shift two for 1 Heat. Play as many cards as your chosen gear, just like on track. The speed limit applies to total speed, not gear.</p><p><b>Single lane.</b> One car per space. Pass occupied spaces, but if your target is taken, stop at the closest open space behind it. If none is open, hold position. A blocked entry keeps your pit call active. Service depends on your actual landing. No boost, draft or slipstream inside. Dominator skips this lap if it sees two or more pit cars while approaching from grids 25–35.</p><p><b>Exit limit 6.</b> Rejoin at grid 44 on step 10. The pit route costs one extra space. Once back on track you can slipstream immediately under normal rules, including sector effects. A two-space tow reaches the limit-5 corner. Corners check your revealed speed, not the number of pit spaces moved. Speed above 6 adds two Stress to your hand on release. Excess movement is lost. If both main-track lanes are full, take the last available pit space or hold position.</p><p><b>Flying Start.</b> Exit at 6 or less to raise your personal limit at both remaining corners this lap. Lap 1: +1 each. Lap 2: +3 each. Stacks with road and upgrade effects. Each gate counts once, even on a spin.</p><p><b>Shared conveyor.</b> Chosen parts leave, then the oldest two unsold parts roll off after each pit turn, or once per round if nobody pits.</p>');
  const ok=usaMake('button','',refresh&&canBox40(p)?'Keep plan':'Got it');ok.onclick=()=>d.close();foot.append(ok);
  if(refresh&&canBox40(p)){
   const box=usaMake('button','red40',p.pit40.call?'Cancel pit call':'Box this lap →');
@@ -13813,7 +13931,7 @@ function garage41(p,limit){
   const reset=usaMake('button','','Reset'),ok=usaMake('button','red40');
   const note=usaMake('p','', 'One service per visit. Fitting includes crew service. Fresh cards fill your hand first, then go on top of your deck. OUT cards leave after your turn.');
   const next=usaMake('div','coming40',coming40(market40()));
-  const label=usaMake('div','math40',safeText(p.name)+' · '+(a.step<6?'Skip to aim for space 6 next turn.':a.step===6?'On the mark. All three slots eligible.':'Past the box. '+(10-a.step)+' to exit.'));
+  const label=usaMake('div','math40',safeText(p.name)+' · '+(a.step<P40.box?'Skip to aim for space '+P40.box+' next turn.':a.step===P40.box?'On the mark. All three slots eligible.':'Past the box. '+(P40.end-a.step)+' to exit.'));
   const cap=crewCap42(a.step),qty=t=>Math.min(cap,p.hand.filter(c=>c.type===t).length),h=qty('heat'),st=qty('stress');
   const crew=usaMake('div','crewStrip42'),only=usaMake('button','crewOnly42','Service only');
   crew.append(usaMake('strong','','Pit Crew Service · '+(cap>2?'All':cap+' each')),usaMake('span','',h+' Heat → engine / '+st+' Stress → discard'));
@@ -13823,7 +13941,7 @@ function garage41(p,limit){
   if(!offers.length)info.textContent='No upgrades left on the conveyor.';
   function draw(){
    tray.replaceChildren();parts.replaceChildren();
-   summary.textContent='FREE REFIT    /    '+picks.size+' of '+limit+' selected   ·   '+(10-a.step)+' to exit';
+   summary.textContent='FREE REFIT    /    '+picks.size+' of '+limit+' selected   ·   '+(P40.end-a.step)+' to exit';
    old.forEach((c,i)=>{
     const fresh=offers[picks.get(i)],b=usaMake('button',i===slot?'marked':'');
     b.append(usaMake('small','','0'+(i+1)+' / '+(fresh?'NEW':c?(2-c.uses40)+' LEFT':'OPEN')),usaMake('strong','',fresh?.name||c?.name||'Empty'));
@@ -13883,19 +14001,8 @@ function tyreText41(p){
 
 // Vol. 42 / Japan: Pit Stops. Rewards live on each saved stop, never on the director.
 function worn42(v,w){return w&&v>0&&v%2===0?v-1:v}
-function crewCap42(step){return step===6?Infinity:allowance41(step)}
-function flying42(p){
- const a=p.pit40,s=a?.stops?.at(-1);
- return !p.finished&&!a?.step&&s?.exit!=null&&!s.stress&&!s.used42&&s.lap===p.lap+1?s.fly42||0:0
-}
-function towTarget42(p){
- const end=flying42(p)===3?3:1;
- for(const offset of [1,0,2,3]){
-  if(offset>end)break;
-  const target=occupiedAt((p.pos.idx+offset)%N()).find(q=>q&&q.id!==p.id);
-  if(target)return target
- }
-}
+function crewCap42(step){return step===P40.box?Infinity:allowance41(step)}
+
 async function crewScene42(p,d){
  usaEvent('crew42',p,d);
  const cut=INK.cut;
@@ -13914,7 +14021,7 @@ function lens42(rec,cut){
  const look=pose.p.clone().addScaledVector(t,fly?s*.62:0);look.y+=s*.48;
  const desired=look.clone().addScaledVector(t,(fly?-5.8-2*k:5*Math.cos(theta))*s*wide)
   .addScaledVector(side,(fly?3.7-5.6*k:-5*Math.sin(theta))*s*wide);
- if(!fly&&[1,9].includes(rec.player.pit40.step)) {
+ if(!fly&&[1,P40.end-1].includes(rec.player.pit40.step)) {
   desired.copy(look).addScaledVector(t,(rec.player.pit40.step===1?1:-1)*6*s*wide).addScaledVector(side,-2*s);
   desired.y+=1.8*s;return {desired,look}
  }
@@ -13923,19 +14030,19 @@ function lens42(rec,cut){
 }
 
 function panel42(kind,pl,d,time){
- const fly=kind==='fly42',el=usaMake('div','jpn42 '+kind),step=d.step??6,b=d.fly||3;
+ const fly=kind==='fly42',el=usaMake('div','jpn42 '+kind),step=d.step??P40.box,b=d.fly||3;
  el.style.setProperty('--life',time+'ms');
  const blades=Array.from({length:12},(_,i)=>'<g transform="rotate('+i*30+')"><path d="M-6 -62 4 -80 13 -79 2 -62Z" fill="#706257"/><path d="M-4 -47 8 -48 2 -19 -5 -19Z" fill="#e8d7b3" stroke="#161513" stroke-width="2"/><circle cy="-24" r="2.6" fill="#181919"/></g>').join('');
- const art=fly?'<svg class="tow"><path fill="none" stroke="#adfff2" stroke-dasharray="23 9" stroke-width="5"/></svg><div class="flight42"><i></i><i></i><i></i><b>+'+b+'</b></div>':
+ const art=fly?'<svg class="apexArc43" viewBox="0 0 400 200" preserveAspectRatio="none"><path d="M-30 190 Q30 16 460 90" fill="none" stroke="#8cffe5" stroke-dasharray="20 12" stroke-width="2"/></svg><div class="flight42"><i></i><i></i><i></i><b>+'+b+'</b></div>':
  '<svg class="impact42" viewBox="-120 -120 240 240"><path fill="#ffbf39" d="M-120 43 -83 -24 -116 -97 -26 -75 18 -119 28 -87 110 -115 72 -44 117 -54 80 0 117 35 69 43 56 101 -27 75 -85 116 -68 59Z"/>'+
  '<g class="rim42"><circle r="86" stroke="#ffefcc" stroke-width="4" fill="#141416"/><circle r="53" fill="#603522" stroke="#f7a537" stroke-width="6"/>'+blades+'<circle r="18" fill="#ab301c" stroke="#141416" stroke-width="3"/><path fill="#fff2cf" d="M-14 0 -7 -12H7L14 0 7 12H-7Z"/></g>'+
  '<g class="gun42" stroke="#171719" stroke-width="4" fill="#f8edcb"><path d="M-3 -8H67V9H-3Z"/><path d="M58 10H86L81 74H42Z"/><path fill="#c6361d" d="M30 -14 54 -24H97L111 -10V16L92 27H52L30 15Z"/><path fill="#ffb634" d="M36 15V-15L50 -21V22Z"/><path d="M67 -12H96M67 -4H99M67 4H99M67 12H96"/><path fill="#1e1d1a" d="M42 66H85V82H38Z"/></g></svg>';
- const label=fly?(d.streak>1?towTitle(d.streak)+' ×'+d.streak:'Slipstream'):(step===6?'On the mark':step===5||step===7?'Close call':'Quick stop');
- const result=fly?('+'+(d.fly?d.spaces:5)+' spaces total  /  Speed unchanged'):(d.heat+' Heat cooled  /  '+d.stress+' Stress cleared  /  '+(d.swaps??3)+' fitted');
+ const label=fly?'Limit '+(d.limit??8):(step===P40.box?'On the mark':Math.abs(step-P40.box)===1?'Close call':'Quick stop');
+ const result=fly?('Speed '+(d.speed??6)+'  /  '+((d.speed??6)>(d.limit??8)?'Over by '+(d.speed-d.limit):d.speed===d.limit?'Perfect Apex':'Clean corner')):(d.heat+' Heat cooled  /  '+d.stress+' Stress cleared  /  '+(d.swaps??3)+' fitted');
  el.innerHTML='<div class="burst"></div><div class="crewID42">'+portrait(teamIndex(pl))+'<span></span></div>'+art+
  '<div class="ribbon42"><small></small><strong>'+(fly?'Flying Start':'Pit Crew Service')+'</strong><em></em></div>';
  el.querySelector('span').textContent=pl.name;
- el.querySelector('small').textContent=(fly?'Draft   +'+b:'Box   0'+step)+'   //   '+label;
+ el.querySelector('small').textContent=(fly?'Corner  +'+b:'Box   0'+step)+'   //   '+label;
  el.querySelector('em').textContent=result;
  return el
 }
