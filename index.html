@@ -3237,7 +3237,7 @@ function future33(p,b,u,cand){
  }
  return best+3
 }
-function plan33(p,rank){
+function plan33(p,rank,preview=false){
  const b=board33(p),u=spec33(p),pool=p.hand.filter(canPlay),hot=p.hand.length-pool.length;
  const options=[],pack=[],pro=rank===2,off=e30('difficult')?1:0;
  const adr=+(!e30('rain')&&sortedCars().slice(G.startedCount>=5?-2:-1).includes(p));
@@ -3278,7 +3278,7 @@ function plan33(p,rank){
     }
     score+=Math.min(3,tank-need)*.21-.12*Math.abs(g-p.gear)
    }
-   if(score>top){top=score;best={gear:g,score,end:to,heat:tank-need,cool}}
+   if(score>top){top=score;best={gear:g,score,end:to,heat:tank-need,cool,speed,mod,slip,wake:nw}}
   }
   if(best)options.push({...best,pack:pack.slice()})
  }
@@ -3298,6 +3298,10 @@ function plan33(p,rank){
   options.sort((a,b)=>b.score-a.score)
  }
  const best=options[0];
+ if(preview)return {best,board:b};
+ return commitPlan53(p,best,pool)
+}
+function commitPlan53(p,best,pool){
  if(best){applyShift(p,best.gear);p.planned={gearTarget:p.gear,cards:best.pack.map(c=>c.id),mods47:Object.fromEntries(best.pack.filter(c=>c.mod).map(c=>[c.id,c.mod])),locked:true};return}
  // Forced clutter or unaffordable upgrades: use the lowest legal gear.
  for(let g=1;g<=4;g++)if(Math.abs(g-p.gear)<=2&&shiftHeatCost(p,g)<=p.engine.length){
@@ -7042,7 +7046,9 @@ async function raceLoop(token){
     /* ── planning ── */
     setPhase(`Planning · Round ${G.round}`);
     renderHUD();
-    for(const p of G.players)if(p.isAI&&!p.finished&&!choosePit40(p))aiPlan(p);
+    // Everyone evaluates rivals at their public, pre-shift gears.
+    const gears53=G.track.pit40?new Map(G.players.map(q=>[q,q.gear])):null;
+    for(const p of G.players)if(p.isAI&&!p.finished&&!choosePit40(p,gears53))aiPlan(p);
     for(const hp of humans()){
       if(hp.finished)continue;
       await passGate(hp);
@@ -10970,7 +10976,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 52</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 53</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -13969,26 +13975,74 @@ function upgradeSave41(){
   reserved.add(slot);a.step=slot;p.pos={idx:pitIdx45(a.step),lane:0}
  }
 }
-function choosePit40(p){
+// Dominator compares the uncommitted road play with service before shifting.
+// Use visible positions and own cards only. Never inspect a rival's locked plan.
+function pitRead53(p,road,b,gears){
+ const a=p.pit40,gap=P40.fork-p.pos.idx;
+ const heat=p.hand.filter(c=>c.type==='heat').length,stress=p.hand.filter(c=>c.type==='stress').length;
+ const traffic=G.players.filter(q=>q!==p&&q.pit40?.step);
+ const first=!a.stops.length,early=p.lap===0;
+ let reach=road.end;
+ const cell=b.road[reach%b.n];
+ if((cell.tow||road.wake&&cell.wakeTow)&&!cell.se.noSlip){
+  const y=land33(b,reach,2+cell.se.slipBonus+road.slip);
+  if(bill33(b,reach,y,road.speed,road.mod)<=road.heat)reach=y
+ }
+ const target=Math.min(P40.inCap,gap+P40.box),bay=target-gap;
+ // Rivals ahead resolve first. Allow for their likely movement before crediting a pass.
+ const ahead=G.players.filter(q=>q!==p&&!q.finished&&carSortKey(q)>carSortKey(p));
+ const passes=road.heat<0?0:ahead.filter(q=>{
+  const distance=Math.floor(carSortKey(q)/10)-Math.floor(carSortKey(p)/10);
+  const pace=q.pit40?.step?Math.min(5,P40.end-q.pit40.step+2):Math.min(8,Math.max(3,2*(gears?.get(q)??q.gear)));
+  return reach>distance+pace&&target<=distance+pace
+ }).length;
+ const blocked=bay>0&&traffic.some(q=>q.pit40.step===bay);
+ const empty=Math.max(0,3-p.engine.length);
+ const need=Math.min(heat,3)*((a.mods.M||a.mods.W) ? .6 : 1.05)+Math.min(stress,3)*.8+empty*.8;
+ // A stop also buys two higher corner limits if the exit stays legal.
+ const benefit=need+(first?(early?3.9:3.5):3.1)+(bay===P40.box ? .85 : bay>0 ? .25 : 0);
+ const trafficCost=traffic.length*.6+(blocked ? .65:0);
+ const timeCost=Math.max(0,reach-target)*(early ? .18 : .22);
+ const passCost=Math.min(3,passes)*1.1;
+ const margin=benefit-trafficCost-timeCost-passCost-(early?1.6:1.95);
+ const pit=traffic.length<2&&margin>0;
+ const reason=traffic.length>=2?'pit traffic':pit?(heat||stress?heat+' Heat, '+stress+' Stress in hand':empty?'low engine reserve':'open service window'):passes?'passing opportunity':traffic.length?'pit traffic':'track pace';
+ return {pit,reason,passes,heat,stress,margin}
+}
+function choosePit40(p,gears){
  const a=p.pit40;if(!a)return;
  if(!a.step){
   if(rank33(p)===2&&canBox40(p)){
-   if(a.defer45!==p.lap&&p.pos.idx>=P40.fork-10&&G.players.filter(q=>q.pit40?.step).length>=2){
-    a.defer45=p.lap;
-    log('<b>'+safeText(p.name)+'</b> · Pit traffic · Staying out on lap '+(p.lap+1)+'.')
+   a.call=false;
+   const gap=P40.fork-p.pos.idx;
+   const {best,board}=plan33(p,2,true);
+   if(!best)return;
+   const read=pitRead53(p,best,board,gears);
+   // Re-evaluate as the field moves. Far from the fork, keep the normal approach.
+   if(gap<=10||best.end>gap){
+    a.call=read.pit;
+    if(gap<=6||best.end>gap){
+     const note=(a.call?'Box':'Stay out')+' · '+read.reason;
+     if(a.note53!==note||a.noteLap53!==p.lap)log('<b>'+safeText(p.name)+'</b> · '+note);
+     a.note53=note;a.noteLap53=p.lap
+    }
    }
-   if(a.defer45===p.lap){a.call=false;return}
-  }
-  if(canBox40(p)&&!a.call){
+   if(!a.call){commitPlan53(p,best);return true}
+  }else if(canBox40(p)&&!a.call){
    const heat=p.hand.filter(c=>c.type==='heat').length;
    const needs=p.engine.length<=2||heat>=2||p.hand.filter(c=>c.type==='stress').length>=2;
    const timing=G.players.indexOf(p)%3;
    a.call=(!a.stops.length&&(needs||timing===p.lap))||(a.stops.length>0&&needs&&p.engine.length<=1);
   }
-  if(!a.call||!canBox40(p)||p.pos.idx<P40.fork-10)return
+  if(!a.call||!canBox40(p)||(rank33(p)!==2&&p.pos.idx<P40.fork-10))return
  }
  // Use normal shifting and card counts on both sides of the fork.
- const cards=p.hand.filter(canPlay),goal=pitGoal41(p),expected=spec33(p).mean;
+ const cards=p.hand.filter(canPlay),expected=spec33(p).mean;
+ // Approach the fork in one fast move when possible. A move ending on
+ // the fork is legal above six; only crossing into the lane is capped.
+ const gap=P40.fork-p.pos.idx;
+ const stage53=rank33(p)===2&&!a.step&&gap>=P40.inCap;
+ const goal=stage53?gap:pitGoal41(p);
  let best=-Infinity,pick=[],gear=p.gear;
  const seen=new Map();
  function search(i,arr,sum,cost,risk){
@@ -14001,7 +14055,7 @@ function choosePit40(p){
    const fee=shiftHeatCost(p,g);
    if(Math.abs(g-p.gear)<=2&&cost+fee<=p.engine.length){
     const over=sum>6&&(a.step?sum+a.step>=P40.end:sum>P40.fork-p.pos.idx);
-    const score=-Math.abs(sum-goal)*3-risk-(fee+cost)*1.5-(over?18:0)-(sum<1?25:0);
+    const score=-Math.abs(sum-goal)*3-risk-(stage53&&sum>6&&arr.some(c=>flips33(c))?9:0)-(fee+cost)*1.5-(over?18:0)-(sum<1?25:0);
     if(score>best){best=score;pick=arr;gear=g}
    }
   }
@@ -14234,7 +14288,7 @@ function guide47(body,p){
   const b=tile47(key,a&&key in a.mods?code47(p,key):MOD47[key].name);
   const info=usaMake('div',b.className);info.style.cssText=b.style.cssText;info.append(...b.childNodes);body.append(info)
  }
- body.insertAdjacentHTML('beforeend','<p><b>Single lane.</b> Shift and play normally. No boost, draft or slipstream inside. Pass occupied spaces but land on the nearest free space at or behind your target. Hold if blocked. Dominator avoids the lane when two or more cars are inside.</p>')
+ body.insertAdjacentHTML('beforeend','<p><b>Single lane.</b> Shift and play normally. No boost, draft or slipstream inside. Pass occupied spaces but land on the nearest free space at or behind your target. Hold if blocked. Dominator weighs traffic, Heat and Stress in hand, and chances to pass on track. It stays out while two or more cars occupy the lane and reassesses each turn.</p>')
 }
 
 function crewCap42(step){return step===P40.box?Infinity:allowance41(step)}
