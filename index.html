@@ -2438,6 +2438,24 @@ dialog.pit40[open]{display:flex;flex-direction:column}
 .aim41 .now{color:#171919;background:#ffbe3d}
 .aim41 .hit{color:#161817;background:#6fe7cf;box-shadow:0 0 0 1px #fff}
 .pit40 .feedback40{white-space:pre-wrap}
+.pit40 .fix52{font:700 16px/1.2 var(--cond);background:#16594c;color:#fff2d2;padding:9px 12px;border-left:4px solid #7affdf;margin:0 0 8px}
+#results #podium .pod-row{display:grid;grid-template-columns:95px 42px 8px minmax(0,1fr) auto 104px;gap:10px;align-items:center}
+#results #podium .pod-row .rk{width:auto;white-space:nowrap;font:italic 400 29px/1 var(--disp)}
+#results #podium .rk span{font:600 18px/1 var(--cond);color:#c8c1b3}
+#results #podium .finishStamp{text-align:right}
+#results #podium .meta{grid-area:auto;letter-spacing:.02em}
+.gain52{font:800 17px/1.35 var(--cond);text-align:center;background:#fff1;color:#ccc4b6;transform:skew(-7deg)}
+.gain52:empty{background:none}
+.gain52.up{color:#81efd0;background:#0e5246}
+.gain52.down{color:#ffab90;background:#632f29}
+@container(max-width:615px){
+ #results #podium .pod-row{grid-template-columns:78px 34px 5px minmax(0,1fr);gap:3px 7px;padding:9px 7px}
+ #results #podium .pod-row .rk{font-size:24px}
+ #results #podium .rk span{font-size:15px}
+ #results #podium .pod-row .sw{grid-row:1/3;grid-column:3;width:5px;height:100%}
+ #results #podium .finishStamp{grid-area:2/1/3/3;text-align:left;white-space:normal;font-size:13px}
+ #results #podium .pod-row .meta{grid-area:2/4/3/5;font-size:13px}
+}
 
 .apex #gearLabel{letter-spacing:0;font-size:clamp(10px,1.05vw,13px);white-space:nowrap}
 
@@ -6642,6 +6660,7 @@ function placeGridOrderFrontFirst(frontToBack){
     const row=Math.floor(i/2);
     p.pos.idx=(fin-1-row+n*2)%n;
     p.pos.lane=i%2;
+    p.startGrid52=i+1;
     p.lap=-1; // becomes 0 at the first line crossing — lights out!
   });
 }
@@ -7859,6 +7878,14 @@ function doBoostLogic(p,free=false,finishBoost=false,priorSpeed=0){
 }
 
 /* ── results ── */
+function gridChange52(p){
+ const start=p.startGrid52,rank=p.dq30?null:p.finishRank;
+ const end=p.dq30?'DQ':rank?'P'+rank:'DNF';
+ const delta=rank&&start?start-rank:null;
+ const change=delta==null?'':delta>0?'+'+delta:delta<0?'−'+(-delta):'±0';
+ const route=(start?'P'+start:'—')+' → '+end;
+ return {route,change,end,tone:delta>0?'up':delta<0?'down':'flat'}
+}
 function showResults(){
   setPhase('Race Over','over');
   const champ=G.modules.championship&&G.champ;
@@ -7870,7 +7897,9 @@ function showResults(){
   ranked.forEach(p=>{
     const row=document.createElement('div');
     row.className='pod-row';
-    row.innerHTML=`<div class="rk">${p.dq30?'DQ':p.finishRank?'P'+p.finishRank:'DNF'}</div>
+    const result=gridChange52(p);
+    row.innerHTML=`<div class="rk" aria-label="Grid to finish: ${result.route}"><span>${p.startGrid52?'P'+p.startGrid52:'—'} →</span> ${result.end}</div>
+      <b class="gain52 ${result.tone}">${result.change}</b>
       <div class="sw" style="background:${p.color.css}"></div>
       <div class="nm">${safeText(p.name)}${p.isLegend?' <span class="legtag">LEGEND</span>':''}</div>
       <div class="meta">${p.finishedOnRound?`Round ${p.finishedOnRound}`:'—'} · ${p.spinsTotal} spin${p.spinsTotal===1?'':'s'}</div><b class="finishStamp">${p.dq30?'Disqualified':p.finished?finishLabel(p):"—"}</b>`;
@@ -10171,7 +10200,7 @@ animMoveCar=async function(pl,res,opts={}){
   }
   if(generation===USA.generation){for(const gate of res.cornerCrossed||[]){const corner=S.usa?.corners.find(c=>c.index===gate.cornerLineIndex);usaEvent('corner',pl,{limit:gate.speedLimit,gate:gate.cornerLineIndex,gateLap:gate.gateLap,summary:`Crossed ${corner?.name||'the corner'} · limit ${gate.speedLimit}`});}await readBeat(pl);if(generation!==USA.generation)return;USA.shot=null;if(!INK.manual)S.cam.dist=restoreDist;INK.manual=false;if(rec)rec.motion*=.5;camTick(0);}
 };
-animSpinOut=async function(pl,opts={}){if(!USA.active){if(!TABLE.preview)usaStoryEvent('spin',pl,{stress:opts.stress,spins:opts.spins});return usaBase.spin(pl,opts)}const generation=USA.generation,restoreDist=S.cam.dist,rec=S.cars.get(pl.id);usaEvent('spin',pl,{stress:opts.stress,spins:opts.spins,summary:opts.summary});if(rec)rec.spinning=true;S.cam.dist=32;USA.shot=usaMode()==='instant'||UI.turbo?null:{type:'slide'};
+animSpinOut=async function(pl,opts={}){if(!USA.active){if(!TABLE.preview)usaStoryEvent('spin',pl,opts);return usaBase.spin(pl,opts)}const generation=USA.generation,restoreDist=S.cam.dist,rec=S.cars.get(pl.id);usaEvent('spin',pl,opts);if(rec)rec.spinning=true;S.cam.dist=32;USA.shot=usaMode()==='instant'||UI.turbo?null:{type:'slide'};
   if(usaMode()==='instant'&&rec){rec.u=(pl.pos.idx+.5)/N();rec.laneVal=laneOffsetVal(pl.pos.lane);placeCarVisual(pl);}else await usaBase.spin(pl,opts);
   if(generation!==USA.generation)return;if(rec)rec.spinning=false;await readBeat(pl);if(generation!==USA.generation)return;USA.shot=null;if(!INK.manual)S.cam.dist=restoreDist;INK.manual=false;USA.progress.set(pl.id,pl.lap*N()+pl.pos.idx);
 };
@@ -10941,7 +10970,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 51</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 52</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -11605,7 +11634,7 @@ function newFilm(){
 function film(){return upgrade27(G.film??=newFilm())}
 function teamCar(f,p){return f.cars[f.grid.findIndex(d=>d.id===p.id)]}
 function weathering(c){
- return Math.min(2,Math.max(0,c?.spins||0))
+ return Math.min(2,Math.max(0,c?.damage52??c?.spins??0))
 }
 function shot(kind,p,info={}){
  const f=film(),i=f.grid.findIndex(d=>d.id===p.id);if(i<0)return;
@@ -11700,9 +11729,14 @@ function chase(p,res,opts,passed){
 function logIncident(kind,p,d){
  if(kind==='lap'){shot('lap',p);film().finalShown=true}
  if(kind==='spin'){
-  const c=teamCar(film(),p);c.streak=0;c.spins=p.spinsTotal||((c.spins||0)+1);ageCar(p);
+  const c=teamCar(film(),p);c.streak=0;c.spins=p.spinsTotal||((c.spins||0)+1);
+  // Spin history is permanent. Only the current model condition can be repaired.
+  const before=c.damage52??Math.min(2,c.spins-1);
+  d.broke52=before===1;
+  d.wear52=c.damage52=Math.min(2,before+1);
+  ageCar(p);
   d.spins=c.spins;d.summary=spinTitle(c.spins)+' · Spin ×'+c.spins+' / Gear 1 · −4 match pts.';
-  shot(c.spins===2?'double':'spin',p,{stress:d.stress||0,number:c.spins})
+  shot(d.broke52?'double':'spin',p,{stress:d.stress||0,number:c.spins})
  }
  if(kind==='heat'&&d.corner){
   teamCar(film(),p).hot+=d.heat;
@@ -11732,7 +11766,7 @@ async function speedTrap(p,speed){
 function finishFilm(){
  const f=film();f.round=G.round;f.complete=true;
  cut36(f);
- f.grid.forEach((d,i)=>{d.rank=G.players[i].finishRank;d.dq30=!!G.players[i].dq30;d.finished=G.players[i].finishedOnRound;if(d.finished)d.offset=finishOffset(G.players[i])});
+ f.grid.forEach((d,i)=>{d.startGrid52=G.players[i].startGrid52;d.rank=G.players[i].finishRank;d.dq30=!!G.players[i].dq30;d.finished=G.players[i].finishedOnRound;if(d.finished)d.offset=finishOffset(G.players[i])});
  readArchive();
  const races=[{uid:f.uid,grid:f.grid,pairs:f.pairs},...archive.races.filter(r=>r.uid!==f.uid)].slice(0,100);
  const records={...archive.records},key='@'+f.track;
@@ -11774,7 +11808,8 @@ function raceExtras(root,f){
  const top=el('div','top39');
  for(const a of f.grid.filter(x=>x.rank>0&&x.rank<=3).sort((a,b)=>a.rank-b.rank)){
   const d=el('div');d.style.setProperty('--paint39',CAR_COLORS[a.n].css);
-  d.append(el('b','','P'+a.rank),el('strong','',a.name),el('small','','R'+a.finished+'   /   +'+a.offset));top.append(d)
+  const result=gridChange52({startGrid52:a.startGrid52,finishRank:a.rank});
+  d.append(el('b','','P'+a.rank),el('strong','',a.name),el('small','',a.startGrid52?'From P'+a.startGrid52+'  /  '+result.change:'R'+a.finished+'  /  +'+a.offset));top.append(d)
  }
  const links=el('div','links39');
  const link=(name,fn)=>{const b=el('button','',name);b.onclick=fn;links.append(b)};
@@ -11793,7 +11828,7 @@ function raceExtras(root,f){
  if(G.track.pit40)for(const p of G.players){
   const a=p.pit40;metric(p.name+' / '+modCount47(p)+' mods',report41(a))
  }
- pages[1].querySelector('.photoKey').textContent='Earlier rounds win. Same round: farther past the line wins, then the racing line.';
+ pages[1].querySelector('.photoKey').textContent='Grid → Finish   /   Places gained or lost. Same round: distance past the line, then racing line.';
  const watch=$('#watch39');
  watch.textContent='Watch highlights';watch.onclick=()=>playReel(f);
  $('#againBtn').textContent='Race again';
@@ -11845,7 +11880,7 @@ function openBook(f){
   row.append(usaMake('small','',pulse+(f?'  /  This race: '+r.today.join(' : '):'')));d.append(row)
  }
  if(f){
-  d.append(usaMake('h3','','02   /   Race telemetry'),usaMake('p','','First spin-out: loose parts. Second: wrecked bodywork, shredded tyres and smoke. Damage is cosmetic and resets each race.'));
+  d.append(usaMake('h3','','02   /   Race telemetry'),usaMake('p','','Each spin-out adds one damage stage, up to Stage 3. Pit 5 fully restores the car. Other service stops repair one stage. Damage is cosmetic and resets each race.'));
   for(const [i,c] of f.cars.entries()){
    const a=f.grid[i],row=usaMake('div','metalRow');
    row.append(printCar(a,weathering(c),1),usaMake('div','',a.name+' · '+STYLES[a.n][0]+'\nSpeed best: '+c.top+'  /  Spins: '+c.spins+'  /  Stage '+(1+weathering(c))+' of 3'+(c.bestTow?'\nBest tow: '+towTitle(c.bestTow)+' ×'+c.bestTow:'')+(c.bestApex?'\nApex: '+apexTitle(c.bestApex)+' ×'+c.bestApex+' · '+c.apexes+' perfect':'')));
@@ -11910,7 +11945,7 @@ function capture36(p,delta,to,gates,spin=false){
  f.next36=(f.next36||0)+1;
  const m={id:f.next36,i,delta,to:to.lane,spin,gear:p.gear,
   gates:gates.map(g=>g.cornerLineIndex),wx:G.weatherRoad?.weatherToken?.wx||'',
-  start:G.players.map(q=>q!==p&&(q.removedFromTrack||q.dq30||q.pit40?.step)?null:[q.pos.idx,q.pos.lane,Math.min(2,q.spinsTotal||0)]),
+  start:G.players.map(q=>q!==p&&(q.removedFromTrack||q.dq30||q.pit40?.step)?null:[q.pos.idx,q.pos.lane,weathering(teamCar(f,q))]),
   samples:[]};
  take.moves.push(m);return m;
 }
@@ -12510,12 +12545,12 @@ function makePanel(kind,pl,data,time,rival){
  const entry={
   pressWin:()=>['Press corner',data.turn+'  /  '+(data.reason==='overspeed'?'Over the limit':data.reason==='draft'?'Draft':data.reason==='below limit'?'Below limit':'Slipstream')+(data.double30?'  ·  Two sponsors':'  ·  Sponsor earned')],
   record:()=>[data.trackBest?'Circuit best':'Race best','Speed '+data.speed+' / Previous '+data.prior],
-  double:()=>[spinTitle(2),'Spin ×2 / +'+(data.stress||1)+' Stress · Gear 1 · −4 pts'],
+  double:()=>[spinTitle(data.spins||2),'Spin ×'+(data.spins||2)+' / +'+(data.stress||1)+' Stress · Gear 1 · −4 pts'],
   gear:()=>['G'+data.gear,data.cost?data.cost+' Heat on lock':'Shift selected',5],
   move:()=>['Launch',data.spaces+' spaces  /  Gear '+pl.gear,0],
   slip:()=>[towTitle(data.streak),'+'+data.spaces+(data.spaces===1?' space':' spaces')+(rival?' / Tow: '+rival.name:'')+'  /  Speed unchanged',2],
   overtake:()=>data.duel&&rival?[data.retake?'Payback!':'Rivals!',rival.name+' / Passes '+data.score+(data.count>1?' · '+data.count+' cars passed':'')]:['Pass!',data.count>1?data.count+' cars passed'+(rival?'  /  Ahead of '+rival.name:''):'Ahead of '+(rival?.name||data.rival||'the pack')],
-  spin:()=>[spinTitle(data.spins),'Spin ×'+(data.spins||1)+' / '+(data.spins>1?'Wrecked':'Loose parts')+' / +'+(data.stress||1)+' Stress · Gear 1 · −4 pts'],
+  spin:()=>[spinTitle(data.spins),'Spin ×'+(data.spins||1)+' / '+((data.wear52??data.spins)>1?'Wrecked':'Loose parts')+' / +'+(data.stress||1)+' Stress · Gear 1 · −4 pts'],
   heat:()=>[data.overheat?'Overheat':'Redline','Speed '+data.speed+' / Limit '+data.limit+' · −'+data.heat+' Heat'+(data.overheat?' (incl. +1)':''),4],
   charge:()=>['−'+data.heat+' Heat',pl.engine.length+' Heat in reserve',4],
   cool:()=>['Cool Down',data.count+' Heat recovered',3],
@@ -12570,7 +12605,7 @@ usaStoryEvent=function(kind,p,d={}){
  }
  if(['heat','lap'].includes(kind)&&p&&usaIsActive())logIncident(kind,p,d);
  const e=oldStory(kind,p,d);
- if(kind==='spin'&&d.spins===2)kind='double';if(!e||kind==='corner'&&INK.cut?.major)return e;
+ if(kind==='spin'&&d.broke52)kind='double';if(!e||kind==='corner'&&INK.cut?.major)return e;
 
  if(kind==='lap'&&INK.cut?.pl===p&&['overtake','slip'].includes(INK.cut.kind)){
   const tag=INK.cut.el.querySelector('.cutText small');
@@ -13653,6 +13688,11 @@ function crewPlan47(p,limit){
   (pairs.length||Object.values(a.mods).some(Boolean));
  return {heat:heat-Number(!!keep),stress,pairs}
 }
+function repair52(p){
+ const before=weathering(teamCar(film(),p));
+ const after=p.pit40.step===P40.box?0:Math.max(0,before-1);
+ return {before,after,label:before===after?'':(after?'Repair':'Full repair')+' · Stage '+(before+1)+' → '+(after+1)}
+}
 async function service41(p){
  const a=p.pit40,limit=a.offer,token=RACE_TOKEN;
  if(!limit||a.serviced||!a.step)return;
@@ -13676,7 +13716,13 @@ async function service41(p){
   a.slots[i]='sys:'+k;a.mods[k]=true;stop.parts.push(MOD47[k].name)
  }
  a.serviced=true;
- crew.summary='Pit Crew Service · '+crew.heat+' Heat to engine / '+crew.stress+' Stress discarded'+(pairs.length?' / '+stop.parts.join(' + '):'');
+ const repair=repair52(p);
+ if(repair.label){
+  crew.repair=repair;
+  teamCar(film(),p).damage52=repair.after;
+  ageCar(p)
+ }
+ crew.summary='Pit Crew Service · '+crew.heat+' Heat to engine / '+crew.stress+' Stress discarded'+(pairs.length?' / '+stop.parts.join(' + '):'')+(repair.label?' / '+repair.label:'');
  log('<b>'+safeText(p.name)+'</b> · '+crew.summary,'good');
  if(!p.isAI){renderDash();renderHand()}
  await crewScene42(p,crew)
@@ -14012,7 +14058,7 @@ function map43(p){
 }
 
 function report41(a){
- return a.stops.map(s=>'L'+s.lap+' · '+(s.landing?'P'+s.landing+' / ':'')+s.parts.length+' fitted'+(s.crew42?' · Cooled '+s.crew42.heat+' / Cleared '+s.crew42.stress+' Stress':'')+(s.checked43?.length?' · Limit +'+s.fly42+' ×'+s.checked43.length:'')+(s.stress?' · +'+s.stress+' Stress':'')).join(' / ')||'Stayed out'
+ return a.stops.map(s=>'L'+s.lap+' · '+(s.landing?'P'+s.landing+' / ':'')+s.parts.length+' fitted'+(s.crew42?' · Cooled '+s.crew42.heat+' / Cleared '+s.crew42.stress+' Stress'+(s.crew42.repair?' · '+s.crew42.repair.label:''):'')+(s.checked43?.length?' · Limit +'+s.fly42+' ×'+s.checked43.length:'')+(s.stress?' · +'+s.stress+' Stress':'')).join(' / ')||'Stayed out'
 }
 
 function skipAction40(p,a){return p.pitTurn40&&['accelerate','draft','slipBonus','doubleSlip'].includes(a.type)}
@@ -14127,19 +14173,21 @@ function garage41(p,limit){
    minus.onclick=()=>{amounts[t]--;draw();summary()};plus.onclick=()=>{amounts[t]++;draw();summary()};
    row.append(usaMake('strong','',t==='heat'?'Heat → engine':'Stress → discard'),minus,value,plus);draw();crew.append(row)
   }
+  const repair=repair52(p);
   const pickable=[0,1,2].filter(i=>!slotKey47(a.slots[i]));
   const next=()=>pickable.find(i=>!picks.has(i)&&!old[i])??pickable.find(i=>!picks.has(i));
   const max=Math.min(limit,pickable.length);
   let slot=next();
   const note=usaMake('div','note40'),skip=usaMake('button','','Skip'),ok=usaMake('button','red40');
+  if(repair.label)body.append(usaMake('div','fix52',repair.label+'  /  Included with service'));
   body.append(crew,usaMake('div','note40','Choose how many to move from hand. Keep Heat to power your mods.'));
   if(max)body.append(usaMake('h3','','Replace an upgrade  /  up to '+max),tray,note);
   else body.append(usaMake('h3','','All mods installed'));
   body.append(mods,usaMake('p','',a.step<5?'Skip to try for Pit 5 on your next move. Confirming uses this visit’s service.':'One service per visit. Fitted mods are reusable for the rest of the race.'));
   function summary(){
    brief.textContent=amounts.heat+' Heat   /   '+amounts.stress+' Stress   /   '+picks.size+' new mods';
-   ok.disabled=!picks.size&&!amounts.heat&&!amounts.stress;
-   ok.textContent=picks.size?'Fit '+picks.size+' & service →':'Service only →'
+   ok.disabled=!repair.label&&!picks.size&&!amounts.heat&&!amounts.stress;
+   ok.textContent=picks.size?'Fit '+picks.size+' & service →':repair.label&&!amounts.heat&&!amounts.stress?'Repair only →':'Service only →'
   }
   function draw(){
    tray.replaceChildren();mods.replaceChildren();
@@ -14181,7 +14229,7 @@ function guide47(body,p){
    tray.append(usaMake('span','',k?code47(p,k):c?cardName(c)+' '+cardSpeedText(c):'Open slot'))
   });body.append(tray)
  }
- body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids 19–35. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>One service per visit.</b> Pit 5: up to 3 mods and any amount of Heat and Stress. Pit 4 or 6: up to 2 of each. Elsewhere: 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid 44. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Each mod permanently replaces one upgrade for this race. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
+ body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids 19–35. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>One service per visit.</b> Pit 5: up to 3 mods and any amount of Heat and Stress. Pit 4 or 6: up to 2 of each. Elsewhere: 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Pit 5 fully repairs your car. Other stops repair one stage. Spin-out totals stay on record. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid 44. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Each mod permanently replaces one upgrade for this race. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
  for(const key of Object.keys(MOD47)){
   const b=tile47(key,a&&key in a.mods?code47(p,key):MOD47[key].name);
   const info=usaMake('div',b.className);info.style.cssText=b.style.cssText;info.append(...b.childNodes);body.append(info)
@@ -14230,7 +14278,7 @@ function panel42(kind,pl,d,time){
  el.innerHTML='<div class="burst"></div><div class="crewID42">'+portrait(teamIndex(pl))+'<span></span></div>'+art+
  '<div class="ribbon42"><small></small><strong>'+(fly?'Flying Start':'Pit Crew Service')+'</strong><em></em></div>';
  el.querySelector('span').textContent=pl.name;
- el.querySelector('small').textContent=(fly?'Corner  +'+b:'Box   0'+step)+'   //   '+label;
+ el.querySelector('small').textContent=(fly?'Corner  +'+b:'Box   0'+step)+'   //   '+(d.repair?.label||label);
  el.querySelector('em').textContent=result;
  return el
 }
