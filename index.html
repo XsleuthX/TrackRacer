@@ -2388,7 +2388,7 @@ body:has(#gl[data-cut=double]) :is(#viewTools,#freeMove){visibility:hidden}
 #setupOverlay .count56 .stepper .wide56{font:700 16px var(--cond)}
 #setupOverlay .count56 input:focus{outline:3px solid #dc4825;outline-offset:-3px}
 #setupOverlay .count56 input[aria-invalid=true]{background:#ffcdbb}
-#setupOverlay #lapDefault56{display:block;border:0;padding:2px 0 0;background:transparent;color:#9c2c16;font:700 14px var(--cond);cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:28px}
+#setupOverlay #lapDefault56,#setupOverlay #tourReset61:not([hidden]){display:block;border:0;padding:2px 0 0;background:transparent;color:#9c2c16;font:700 14px var(--cond);cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:28px}
 
 #setupOverlay .groups57{display:grid;grid-template-columns:1fr 1.2fr;gap:2px;margin:0 0 12px;background:#292320;border:2px solid #292320}
 #setupOverlay .groups57 button{border:0;background:#e7d5b7;color:#302825;min-height:46px;font:italic 400 22px/1 var(--disp);text-transform:uppercase;cursor:pointer;padding:5px 3px}
@@ -2766,7 +2766,7 @@ dialog.route55{width:min(430px,94vw)}
         <div id="racesWrap" class="count56 mod-sub dis"><div><label for="racesN">Races</label></div>
  <div class="stepper"><button type="button" aria-label="Decrease races" id="racesMinus">−</button><input type="text" id="racesN" inputmode="numeric" autocomplete="off" pattern="[0-9]*" enterkeyhint="done" aria-label="Races"><button type="button" aria-label="Increase races" id="racesPlus">+</button></div></div>
         <button id="fullTour60" type="button" class="book40" hidden>Full tour · Set 12 races →</button>
-        <div id="seasonLapWrap" class="count56 "><div><label for="seasonLapN">Laps per race</label></div>
+        <div id="seasonLapWrap" class="count56 "><div><label for="seasonLapN">Laps per race</label><button type="button" id="tourReset61" hidden>Use circuit defaults</button></div>
  <div class="stepper"><button type="button" aria-label="Decrease laps per race" id="seasonLapMinus">−</button><input type="text" id="seasonLapN" inputmode="numeric" autocomplete="off" pattern="[0-9]*" enterkeyhint="done" aria-label="Laps per race"><button type="button" aria-label="Increase laps per race" id="seasonLapPlus">+</button></div></div>
         <div class="mod-sub" id="eventsWrap"><label for="events30" class="on">Race events</label><select id="events30"></select></div><p id="seasonNotes56" hidden></p>
         <button class="mod-row" id="modLegends"><span class="tick"></span><span class="mn">Legends</span><span class="md">Deck-driven AI rivals</span></button>
@@ -4236,7 +4236,7 @@ function chooseRaceEvent30(ch,t){
  const state=ch.ev30={id,slots:{},rewards:{},choices:{},bonus:{},gates:{},dq:[],short:0};
  if(bends.length)for(const [i,k] of [...'ABCDE'].entries())state.gates[k]=bends[i%bends.length];
  ch.pressCorners=[...new Set([...(id==='crowd'?'B':ev.press)].map(k=>state.gates[k]).filter(Number.isInteger))];
- t.lapsRequired=raceLaps56(ch.laps,id);
+ t.lapsRequired=raceLaps56(t.lapsRequired,id);
  t.startingHeat=Math.max(0,(t.startingHeat??6)+({safety:-2,engine:1}[id]||0));
  t.startingStress=Math.max(0,(t.startingStress??3)+({safety:-1,withdraw:1}[id]||0));
 }
@@ -6840,7 +6840,7 @@ function newGame(cfg){
       schedule:champSchedule(cfg.modules.races,track.id),rotationStart:0,eventMode:cfg.modules.event30||"random",
       sponsorDeck:buildSponsorshipDeck(),
       upgradeDeck:buildUpgradeDeck(G.modules.upgradePool),
-      awardedRaceIndex:-1,pressCorners:[],laps:cfg.laps};
+      awardedRaceIndex:-1,pressCorners:[],laps:cfg.laps,circuitLaps:!!(track.pit40&&cfg.circuitLaps)};
     startChampRace().catch(err=>{console.error(err);toast('Error — see console','hot');});
     return;
   }
@@ -6870,7 +6870,7 @@ function startRace(){
   setSetupVisible(false);
   $('#dash').classList.remove('hidden');
   $('#dock').classList.remove('hidden');
-  log(`<b>${G.track.name}</b> — ${G.players.length} cars, ${G.track.lapsRequired} laps. Grid: ${sortedCars(true,true).map(p=>p.name).join(' → ')}`);
+  log(`<b>${G.track.name}</b> — ${G.players.length} cars, ${laps56(G.track.lapsRequired)}. Grid: ${sortedCars(true,true).map(p=>p.name).join(' → ')}`);
   if(G.weatherRoad)log(`Weather: <b>${G.weatherRoad.weatherToken.setupLabel}</b> · sector effect <b>${G.weatherRoad.weatherToken.sectorLabel}</b>.`);
   renderHUD();renderDash();renderHand();renderCondPanel();
   UI.raceRunning=true;
@@ -6884,7 +6884,7 @@ async function startChampRace(){
   if(ch.usedSponsors?.length){ch.sponsorDeck.push(...ch.usedSponsors.splice(0));shuffle(ch.sponsorDeck)}
   const trackId=circuit56(ch);
   const track=JSON.parse(JSON.stringify(TRACKS.find(t=>t.id===trackId)));
-  track.lapsRequired=ch.laps;
+  if(!ch.circuitLaps)track.lapsRequired=ch.laps;
   G.track=track;
   delete G.film;delete G.presentation;
   G.round=0;G.finishedOrder=[];
@@ -8336,6 +8336,8 @@ function syncCounts56(){
   $('#'+key+'Plus').disabled=n>=maxCount56
  }
  $('#seasonLapWrap').hidden=!m.championship;
+ $('#seasonLapWrap label').textContent=tourDefaults61()?'Laps · Auto':'Laps per race';
+ $('#tourReset61').hidden=!pitLanes57[SETUP.trackId]||!SETUP.customLaps;
  $('#seasonNotes56').hidden=!m.championship;
  const tour=$('#fullTour60');
  tour.hidden=!m.championship||!pitLanes57[SETUP.trackId];
@@ -8347,9 +8349,10 @@ function syncCounts56(){
  const selected=$('#trackGrid .track-opt.sel .tm');
  if(selected)selected.textContent=track.pit40?'Pit '+(lane57(track.id).fork+1)+' → '+(lane57(track.id).merge+1):track.spacesCount+' spaces · '+laps56(SETUP.laps)+(track.custom?' · custom':'');
 }
+function tourDefaults61(){return !!pitLanes57[SETUP.trackId]&&!SETUP.customLaps}
 function seasonNotes56(){
  const m=SETUP.modules,n=m.races,lap=SETUP.laps,first=def30(m.event30);
- let text=m.event30==='off'?'Fixed distance for every race.':'Event cards can add or remove one lap (minimum 1).';
+ let text=m.event30==='off'?(tourDefaults61()?'':'Fixed distance for every race.'):'Event cards can add or remove one lap (minimum 1).';
  if(first)text='Opener: '+laps56(raceLaps56(lap,first.id))+'. '+(n>1?'Later events can adjust laps.':'');
  const players=SETUP.seats.filter(p=>p.type!=='legend').length;
  const edits=read29();
@@ -8359,6 +8362,7 @@ function seasonNotes56(){
  const full=Math.floor(total/Math.max(1,players));
  if(!full)text+=' Not enough upgrades for a full draft. Drafts will be skipped.';
  else if(n>full)text+=' From race '+(full+1)+', return your oldest upgrade before each draft.';
+ if(tourDefaults61())text='Showing opener laps. Each track uses its own default unless you set laps for the tour. '+text;
  if(pitLanes57[SETUP.trackId])text='Pit Stop Tour · '+(n===12?'Every circuit once.':n>12?'Reshuffle after every 12 races.':'No repeats.')+' Mods reset each race. '+text;
  return text
 }
@@ -8390,9 +8394,11 @@ function bindCounts56(){
    if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();step(e.key==='ArrowUp'?1:-1)}
   }
  }
- $('#lapDefault56').onclick=()=>{
-  commit('lap',(TRACKS.find(t=>t.id===SETUP.trackId)||TRACKS[0]).lapsRequired);
-  SETUP.customLaps=false
+ $('#tourReset61').onclick=$('#lapDefault56').onclick=()=>{
+  SETUP.customLaps=false;
+  SETUP.laps=(TRACKS.find(t=>t.id===SETUP.trackId)||TRACKS[0]).lapsRequired;
+  syncCounts56();updateSetupSummary();
+  if(S.renderer)refreshPreviewSafely()
  }
 }
 
@@ -8420,7 +8426,7 @@ function hookSetup(){
   $('#startBtn').onclick=()=>{
     setSetupVisible(false);
     UI.turbo=false;$('#btnTurbo').classList.remove('on');
-    newGame({trackId:SETUP.trackId,laps:SETUP.laps,
+    newGame({trackId:SETUP.trackId,laps:SETUP.laps,circuitLaps:!SETUP.customLaps,
       seats:SETUP.seats.map(s=>({...s})),
       modules:{...SETUP.modules}});
   };
@@ -8587,7 +8593,7 @@ function updateCircuitPreview(){
   if(!document.body.classList.contains('in-setup')||ST.open)return;
   const track=TRACKS.find(t=>t.id===SETUP.trackId)||TRACKS[0];
   $('#previewName').textContent=track.name;
-  $('#previewMeta').textContent=`${track.spacesCount} spaces  /  ${track.corners.length} corners  /  ${SETUP.laps} laps`;
+  $('#previewMeta').textContent=`${track.spacesCount} spaces  /  ${track.corners.length} corners  /  ${laps56(SETUP.laps)}`;
   const key=JSON.stringify([track.id,track.mapPoly,track.boardImage?.length,SETUP.seats.map(s=>s.colorIdx)]);
   if(key===previewTrackKey)return;
   buildWorld(track,{preview:true});
@@ -8695,7 +8701,7 @@ function updateSetupSummary(){
   horizon30(el,track);
   const title=document.createElement('h2');title.textContent=m.championship?'Opener · '+track.name:track.name;el.appendChild(title);
   const distance=laps56(SETUP.laps);
-  const info=usaMake('p','',SETUP.seats.length+' drivers · '+(m.championship?races56(m.races)+' × '+distance+(m.event30==='off'?'':' base'):distance));
+  const info=usaMake('p','',SETUP.seats.length+' drivers · '+(m.championship?races56(m.races)+(tourDefaults61()?' · Circuit defaults':' × '+distance+(m.event30==='off'?'':' base')):distance));
   el.append(info);
   if(m.championship){
    const note=seasonNotes56();$('#seasonNotes56').textContent=note;
@@ -10300,7 +10306,7 @@ function usaJournal(){if(!usaIsActive())return null;if(!G.presentation||G.presen
 function usaStoryStart(){
   if(!usaIsActive())return 0;const j=usaJournal();j.finished=false;
   usaStoryHide();if(!USAP.ready||getPresentationMode()==='instant')return 0;
-  const title=$('#usaTitleScreen');title.querySelector('.usa-intro-meta').textContent=`${G.players.length} DRIVERS · ${G.track.lapsRequired} LAPS · ${G.track.spacesCount} SPACES`;
+  const title=$('#usaTitleScreen');title.querySelector('.usa-intro-meta').textContent=`${G.players.length} DRIVERS · ${laps56(G.track.lapsRequired).toUpperCase()} · ${G.track.spacesCount} SPACES`;
   title.querySelector('h2').textContent=USA.theme?.title||G.track.name;title.querySelector('.usa-intro-eyebrow').textContent=USA.theme?.subtitle||'THE REDLINE WORLD TOUR';
   title.classList.add('show');title.setAttribute('aria-hidden','false');
   const duration=getPresentationMode()==='full'?4500:1300;
@@ -11339,7 +11345,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 60</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 61</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -13911,10 +13917,10 @@ if(PHONE){
  document.addEventListener('visibilitychange',wake34);
 }
 // Japan: Pit Stops. Distances use grid centres; the bypass is wholly between T3 and T4.
-const japanLane57={open:18,id:'japan_pit',laps:2,fork:34,merge:43,box:5,end:10,inCap:6,outCap:6};
-const usaLane57={id:'usa_pit',open:12,laps:2,fork:18,merge:25,box:5,end:10,inCap:6,outCap:6};
-const italyLane58={id:'italy_pit',open:4,laps:2,fork:15,merge:18,box:5,end:10,inCap:6,outCap:6};
-const franceLane59={id:'france_pit',open:22,laps:2,fork:30,merge:37,box:5,end:10,inCap:6,outCap:6};
+const japanLane57={open:18,id:'japan_pit',fork:34,merge:43,box:5,end:10,inCap:6,outCap:6};
+const usaLane57={id:'usa_pit',open:12,fork:18,merge:25,box:5,end:10,inCap:6,outCap:6};
+const italyLane58={id:'italy_pit',open:4,fork:15,merge:18,box:5,end:10,inCap:6,outCap:6};
+const franceLane59={id:'france_pit',open:22,fork:30,merge:37,box:5,end:10,inCap:6,outCap:6};
 const pitLanes57={france_pit:franceLane59,italy_pit:italyLane58,usa_pit:usaLane57,japan_pit:japanLane57};
 function lane57(id){return pitLanes57[id]||japanLane57}
 function raceLane57(){return lane57(G?.track?.id)}
@@ -14319,12 +14325,12 @@ const worldTour60={
 };
 for(const [base,route] of Object.entries(worldTour60)){
  const id=base+'_pit';
- pitLanes57[id]={...route,id,laps:2,box:5,end:10,inCap:6,outCap:6};
+ pitLanes57[id]={...route,id,box:5,end:10,inCap:6,outCap:6};
  GLOBAL_WORLD_STYLES[id]={...GLOBAL_WORLD_STYLES[base],subtitle:route.subtitle};
 }
 for(const base of Object.keys(pitLanes57).map(id=>id.slice(0,-4))){
  const t=TRACKS.find(t=>t.id===base),id=base+'_pit';
- TRACKS.push({...t,id,name:t.name+': Pit Stops',official:false,pit40:true,lapsRequired:lane57(id).laps});
+ TRACKS.push({...t,id,name:t.name+': Pit Stops',official:false,pit40:true});
  SKY31[id]=SKY31[base];climates[id]=climates[base];
 }
 GLOBAL_WORLD_STYLES.france_pit={...GLOBAL_WORLD_STYLES.france,subtitle:'Val de Loire  /  Les Vignes'};
