@@ -10976,7 +10976,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 53</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 54</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -13699,9 +13699,19 @@ function repair52(p){
  const after=p.pit40.step===P40.box?0:Math.max(0,before-1);
  return {before,after,label:before===after?'':(after?'Repair':'Full repair')+' · Stage '+(before+1)+' → '+(after+1)}
 }
+// Entry records a visit before offering service. Skipping a bay does not start a new visit.
+function firstVisit54(a){
+ return a.stops.length===(a.step?1:0)
+}
+function offerText54(a,step){
+ if(!firstVisit54(a))return 'Service only';
+ const count=allowance41(step);
+ return 'Up to '+count+' mod'+(count===1?'':'s')
+}
 async function service41(p){
- const a=p.pit40,limit=a.offer,token=RACE_TOKEN;
- if(!limit||a.serviced||!a.step)return;
+ const a=p.pit40,token=RACE_TOKEN;
+ if(!a.offer||a.serviced||!a.step)return;
+ const limit=firstVisit54(a)?a.offer:0;
  a.offer=0;
  const choice=p.isAI?crewPlan47(p,limit):await garage41(p,limit);
  if(!raceLive(token))throw BEAT_CANCEL;
@@ -13785,7 +13795,7 @@ function estimate40(p){
  else if(aim&&aim.to===a.step)label='Hold · No open space ahead';
  else if(aim&&aim.to<P40.end)label=(aim.to<Math.min(P40.end,k)?'Traffic → ':'')+'Pit'+' '+aim.to+' · '+(a.serviced?(P40.end-aim.to)+' to exit':title41(aim.to));
  else if(aim?.to===P40.end)label=(aim.carry<k-P40.end?'Traffic · ':'')+'Grid '+(aim.placed.idx+1)+' · '+(low>P40.outCap?'+2 Stress!':'Flying Start +2');
- else label='Pit '+k+' · '+(a.serviced?(P40.end-k)+' to exit':allowance41(k)+' mod'+(allowance41(k)===1?'':'s'));
+ else label='Pit '+k+' · '+(a.serviced?(P40.end-k)+' to exit':offerText54(a,k));
  msg.textContent=label;
  msg.style.color=label.includes('!')||label.includes('Risk:')?'#ffab62':'';
  const box=$('#pitGrid44 .aim41');
@@ -13871,7 +13881,7 @@ function split40(p,speed,steps=speed){
  }
  const grant=!exit&&!a.serviced&&to>from?allowance41(to):0;
  const detail=exit?'Exit '+speed+' → grid '+(placed.idx+1)+(blocked?' · Traffic':'')+(penalty?' · +2 Stress in hand':' · Corner limit +'+stop.fly42+' ready'):
-  (blocked?'Traffic · ':'')+'Pit'+' '+to+(grant?' · '+title41(to)+' · Up to '+grant+' free':' · '+(P40.end-to)+' to exit');
+  (blocked?'Traffic · ':'')+'Pit'+' '+to+(grant?' · '+title41(to)+' · '+offerText54(a,to):' · '+(P40.end-to)+' to exit');
  log('<b>'+safeText(p.name)+'</b> · '+detail,penalty||blocked?'warn':'good');
  const res={cornerCrossed:[],crossedFinishFinal:false,fromIdx:p.pos.idx,fromLane:p.pos.lane,rawSteps:approach+to-from,placed,
   pit:{from,to,approach,carry,waiting:blocked&&to===from,service:!!grant,exit,detail}};
@@ -14108,7 +14118,7 @@ function map43(p){
   marks+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="'+color+'"/><text x="'+x+'" y="'+(y+7)+'" font-size="21" fill="'+(i===5?'white':'#181919')+'">'+(i===0?35:i===10?44:i)+'</text>'
  }
  const line=Array.from({length:11},(_,i)=>[28+i*45.4,136-Math.sin(i*Math.PI/10)*77]);
- return '<svg viewBox="0 0 510 200" role="img" aria-label="Grid 35 to 44. Nine spaces on track or ten via service at pit 5."><path fill="#1c1d1d" d="M0 0H510V200H0Z"/><path fill="#ed4a2b" d="M178 0H344L328 34H162Z"/><g font-size="21" fill="#fff0d0"><text x="255" y="24">BOX 05  /  ×3</text><text x="69" y="32" fill="#ffca61">IN ≤ 6</text><text x="442" y="32" fill="#75e2c8">OUT ≤ 6</text></g><path d="M28 136H482" stroke="#59554b" stroke-width="28"/><polyline points="'+line.join(' ')+'" stroke="#47443e" stroke-linejoin="round" fill="none" stroke-width="34"/>'+marks+'<text x="255" y="143" fill="#fff3dc" font-size="20">STAY OUT   /   9 SPACES →</text><text x="255" y="184" fill="#75e2c8" font-size="19">MERGE 44   /   2 SPACES TO LIMIT 5</text></svg>'
+ return '<svg viewBox="0 0 510 200" role="img" aria-label="Grid 35 to 44. Nine spaces on track or ten via service at pit 5."><path fill="#1c1d1d" d="M0 0H510V200H0Z"/><path fill="#ed4a2b" d="M178 0H344L328 34H162Z"/><g font-size="21" fill="#fff0d0"><text x="255" y="24">BOX 05  /  '+(p?.pit40&&!firstVisit54(p.pit40)?'CREW':'×3')+'</text><text x="69" y="32" fill="#ffca61">IN ≤ 6</text><text x="442" y="32" fill="#75e2c8">OUT ≤ 6</text></g><path d="M28 136H482" stroke="#59554b" stroke-width="28"/><polyline points="'+line.join(' ')+'" stroke="#47443e" stroke-linejoin="round" fill="none" stroke-width="34"/>'+marks+'<text x="255" y="143" fill="#fff3dc" font-size="20">STAY OUT   /   9 SPACES →</text><text x="255" y="184" fill="#75e2c8" font-size="19">MERGE 44   /   2 SPACES TO LIMIT 5</text></svg>'
 }
 
 function report41(a){
@@ -14171,7 +14181,7 @@ async function travel40(pl,res){
  if(gen!==USA.generation)throw BEAT_CANCEL;
  delete r.move40;r.u=(pl.pos.idx+.5)/60;r.laneVal=end;placeCarVisual(pl);spread41();
  if(USA.shot?.type==='service40')USA.shot=null;
- if(a.service&&(!pl.isAI||USAP.prefs.mode!=='instant')){cue24('gear');toast(pl.name+' · '+title41(a.to)+' / '+allowance41(a.to)+' free','gold')}
+ if(a.service&&(!pl.isAI||USAP.prefs.mode!=='instant')){cue24('gear');toast(pl.name+' · '+title41(a.to)+' / '+offerText54(pl.pit40,a.to),'gold')}
 }
 function pitOrder40(p){
  const a=p.pit40,button=usaMake('button','act-btn pitOrder40');
@@ -14236,14 +14246,15 @@ function garage41(p,limit){
   if(repair.label)body.append(usaMake('div','fix52',repair.label+'  /  Included with service'));
   body.append(crew,usaMake('div','note40','Choose how many to move from hand. Keep Heat to power your mods.'));
   if(max)body.append(usaMake('h3','','Replace an upgrade  /  up to '+max),tray,note);
-  else body.append(usaMake('h3','','All mods installed'));
+  else body.append(usaMake('h3','',limit?'All mods installed':'Service only · Mods on first visit only'));
   body.append(mods,usaMake('p','',a.step<5?'Skip to try for Pit 5 on your next move. Confirming uses this visit’s service.':'One service per visit. Fitted mods are reusable for the rest of the race.'));
   function summary(){
-   brief.textContent=amounts.heat+' Heat   /   '+amounts.stress+' Stress   /   '+picks.size+' new mods';
+   brief.textContent=amounts.heat+' Heat   /   '+amounts.stress+' Stress'+(limit?'   /   '+picks.size+' new mods':'');
    ok.disabled=!repair.label&&!picks.size&&!amounts.heat&&!amounts.stress;
    ok.textContent=picks.size?'Fit '+picks.size+' & service →':repair.label&&!amounts.heat&&!amounts.stress?'Repair only →':'Service only →'
   }
   function draw(){
+   if(!limit){summary();return}
    tray.replaceChildren();mods.replaceChildren();
    note.textContent=picks.size===max?'Tap a selected mod to undo.':'Select a slot, then a mod. Replaced upgrades leave the deck.';
    old.forEach((c,i)=>{
@@ -14277,13 +14288,14 @@ function guide47(body,p){
  const a=p?.pit40;
  if(a){
   body.append(usaMake('h3','',p.name+' / '+(flying42(p)?'Flying Start +2':spec40(p))));
+  if(!firstVisit54(a))body.append(usaMake('div','note40','Repeat visit · Service and Flying Start available. No new System Mods.'));
   const tray=usaMake('div','slots40');
   installed40(p).forEach((c,i)=>{
    const k=slotKey47(a.slots[i]);
    tray.append(usaMake('span','',k?code47(p,k):c?cardName(c)+' '+cardSpeedText(c):'Open slot'))
   });body.append(tray)
  }
- body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids 19–35. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>One service per visit.</b> Pit 5: up to 3 mods and any amount of Heat and Stress. Pit 4 or 6: up to 2 of each. Elsewhere: 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Pit 5 fully repairs your car. Other stops repair one stage. Spin-out totals stay on record. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid 44. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Each mod permanently replaces one upgrade for this race. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
+ body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids 19–35. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>System Mods on your first pit visit only.</b> Fit up to 3 at Pit 5, 2 at Pit 4 or 6, or 1 elsewhere. Leaving the lane ends this opportunity, even if you fit none. A missed entry does not count.</p><p><b>One service per visit.</b> At Pit 5, clear any amount of Heat and Stress. At Pit 4 or 6, clear up to 2 of each. Elsewhere, clear 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Pit 5 fully repairs your car. Other stops repair one stage. Spin-out totals stay on record. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid 44. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Each mod permanently replaces one upgrade for this race. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
  for(const key of Object.keys(MOD47)){
   const b=tile47(key,a&&key in a.mods?code47(p,key):MOD47[key].name);
   const info=usaMake('div',b.className);info.style.cssText=b.style.cssText;info.append(...b.childNodes);body.append(info)
