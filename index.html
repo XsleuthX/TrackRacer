@@ -2389,6 +2389,21 @@ body:has(#gl[data-cut=double]) :is(#viewTools,#freeMove){visibility:hidden}
 #setupOverlay .count56 input:focus{outline:3px solid #dc4825;outline-offset:-3px}
 #setupOverlay .count56 input[aria-invalid=true]{background:#ffcdbb}
 #setupOverlay #lapDefault56{display:block;border:0;padding:2px 0 0;background:transparent;color:#9c2c16;font:700 14px var(--cond);cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:28px}
+
+#setupOverlay .groups57{display:grid;grid-template-columns:1fr 1.2fr;gap:2px;margin:0 0 12px;background:#292320;border:2px solid #292320}
+#setupOverlay .groups57 button{border:0;background:#e7d5b7;color:#302825;min-height:46px;font:italic 400 22px/1 var(--disp);text-transform:uppercase;cursor:pointer;padding:5px 3px}
+#setupOverlay .groups57 button[aria-pressed=true]{color:#fff4d9;background:linear-gradient(112deg,#bf321e 0 87%,#322729 87% 91%,#eda72e 91% 95%,#322729 95%);padding-right:13%}
+#setupOverlay .groups57 small{display:block;font:700 11px/1 var(--cond);letter-spacing:1.45px}
+#setupOverlay .groups57 button:focus-visible{outline:3px solid #008575;outline-offset:2px}
+
+@media(max-width:760px){
+ .apex.pits40 #setupOverlay .wizard-active .p-lbl{margin-bottom:4px;font-size:23px}
+ .apex.pits40 #setupOverlay #lapWrap56{margin-bottom:7px;padding-bottom:4px}
+ .apex.pits40 #setupOverlay .groups57{margin:0 0 7px}
+ .apex.pits40 #setupOverlay #guide40{margin:0 0 8px;min-height:44px;padding:8px 12px}
+ .apex.pits40 #setupOverlay .track-opt canvas{max-height:clamp(54px,10dvh,106px);object-fit:contain;margin-bottom:5px}
+ .apex.pits40 #setupOverlay #trackGrid{margin-bottom:8px}
+}
 #setupOverlay #lapWrap56{margin:0 0 14px;padding:0 0 10px;border-bottom:2px solid #231e19}
 #setupOverlay #racesWrap.dis,#setupOverlay #seasonLapWrap[hidden],#setupOverlay #seasonNotes56[hidden]{display:none}
 #setupOverlay #trackChampNote,#setupOverlay #seasonNotes56{margin:0 0 12px;font:600 15px/1.3 var(--cond);color:#564836}
@@ -2699,7 +2714,11 @@ dialog.route55{width:min(430px,94vw)}
         <div class="p-lbl">Choose your circuit</div>
         <div id="lapWrap56" class="count56 "><div><label for="lapN">Laps per race</label><button type="button" id="lapDefault56"></button></div>
  <div class="stepper"><button type="button" aria-label="Decrease laps per race" id="lapMinus">−</button><input type="text" id="lapN" inputmode="numeric" autocomplete="off" pattern="[0-9]*" enterkeyhint="done" aria-label="Laps per race"><button type="button" aria-label="Increase laps per race" id="lapPlus">+</button></div></div>
-        <button id="guide40" class="book40" onclick="brief40()">Pit guide &amp; lane map ↗</button><div id="trackGrid"></div>
+        <div class="groups57" role="group" aria-label="Circuit collection">
+          <button type="button" id="original57" onclick="changeGroup57(false)">Original</button>
+          <button type="button" id="pit57" onclick="changeGroup57(true)">Pit Stop <small>Expansion</small></button>
+        </div>
+        <button id="guide40"  class="book40" onclick="brief40()">Pit guide &amp; lane map ↗</button><div id="trackGrid"></div>
         <div class="champ-note hidden" id="trackChampNote">Championship opener · circuits reshuffle after each full rotation.</div>
       </div>
       <div class="panel">
@@ -2989,7 +3008,7 @@ function addStressToHand(p,n){p.hand.push(...makeStress(n));}
 /* positions & movement (ported) */
 const N=()=>G.track.spacesCount;
 function carSortKey(p){
-  if(p.pit40?.step)return (p.lap*N()+P40.fork)*10+Math.round((P40.merge-P40.fork)*10*p.pit40.step/P40.end)-1-p.pos.lane;
+  if(p.pit40?.step)return (p.lap*N()+raceLane57().fork)*10+Math.round((raceLane57().merge-raceLane57().fork)*10*p.pit40.step/raceLane57().end)-1-p.pos.lane;
   const n=N(),d=(p.pos.idx-G.track.finishIndex+n)%n;
   return((p.lap*n)+d)*10+(p.pos.lane===0?1:0);
 }
@@ -3402,7 +3421,7 @@ function direct33(p,ctx){
   if(!c.directPlay||!canPlay(c)||(c.payHeatCost||0)>p.engine.length)continue;
   for(const v of c.choices||[c.value||0]){
    const x=v+flips33(c)*u.max;
-   if(boxArmed46(p)&&x>P40.fork-p.pos.idx&&ctx.speed+x>P40.inCap)continue;
+   if(boxArmed46(p)&&x>raceLane57().fork-p.pos.idx&&ctx.speed+x>raceLane57().inCap)continue;
    const score=value(x,ctx.speed+x,c.payHeatCost||0,(p._turnLimitMod||0)+(c.limitMod||0));
    if(score>best){best=score;card=c}
   }
@@ -3556,7 +3575,7 @@ function worstHeatNeed(p,speed,crossed,extraAheadSteps){
   return cost;
 }
 function aiWantsAdrenalineMove(p,speedForCorner,crossed=[]){
-  if(boxArmed46(p)&&p.pos.idx===P40.fork&&speedForCorner>=P40.inCap)return false;
+  if(boxArmed46(p)&&p.pos.idx===raceLane57().fork&&speedForCorner>=raceLane57().inCap)return false;
   if(rank33(p)){
     const v=react33(p,speedForCorner,crossed),tm=p.play.reduce((n,c)=>n+(c.limitMod||0),0);
     return v(1,speedForCorner+1,0,tm)>v(0,speedForCorner,0,tm)
@@ -3568,7 +3587,7 @@ function aiWantsAdrenalineMove(p,speedForCorner,crossed=[]){
 function aiWantsBoost(p,speedForCorner,crossed=[]){
   if(boxArmed46(p)){
     const maxFlip=spec33(p).max;
-    if(speedForCorner+maxFlip>P40.inCap&&P40.fork-p.pos.idx<maxFlip)return false;
+    if(speedForCorner+maxFlip>raceLane57().inCap&&raceLane57().fork-p.pos.idx<maxFlip)return false;
   }
   if(p.boostUsed)return false;
   const se=(typeof sectorEffectsForPlayer==='function')?sectorEffectsForPlayer(p):{boostFree:false};
@@ -6551,7 +6570,7 @@ function renderHUD(activeId=null){
   all.forEach((pl,i)=>{
     const chip=document.createElement('div');
     chip.className='stand-chip'+(pl.id===activeId?' active':'')+(pl.finished?' done':'');
-    const tail=pl.pit40?.step?'PIT '+pl.pit40.step+'/'+P40.end:pl.dq30?'DQ':pl.finished?'FIN +'+finishOffset(pl):(pl.isLegend?'LEGEND':`L${clamp(pl.lap+1,1,G.track.lapsRequired)} · G${pl.gear}`);
+    const tail=pl.pit40?.step?'PIT '+pl.pit40.step+'/'+raceLane57().end:pl.dq30?'DQ':pl.finished?'FIN +'+finishOffset(pl):(pl.isLegend?'LEGEND':`L${clamp(pl.lap+1,1,G.track.lapsRequired)} · G${pl.gear}`);
     const pts=(G.modules.championship&&!pl.isLegend)?`<span class="pts">${pl.champ.points}pt</span>`:'';
     chip.innerHTML=`<span class="pos">${pl.dq30?'–':pl.finished?'P'+pl.finishRank:i+1}</span>
       <span class="swatch" style="background:${pl.color.css}"></span>
@@ -7552,7 +7571,7 @@ async function resolveCar(p,adrEligible){
       const nextTow=towNext(p);
       const nth=maxSlips>1?` (${slipN} of ${maxSlips})`:'';
       let doIt=false;
-      if(p.isAI)doIt=!(boxArmed46(p)&&gain>P40.fork-p.pos.idx&&ctx.speed>P40.inCap)&&aiWantsSlip(p,ctx.speed,ctx.crossed,gain);
+      if(p.isAI)doIt=!(boxArmed46(p)&&gain>raceLane57().fork-p.pos.idx&&ctx.speed>raceLane57().inCap)&&aiWantsSlip(p,ctx.speed,ctx.crossed,gain);
       else doIt=await dockShow({step:`Slipstream${nth}`,speed:ctx.speed,
         msg:(extended?'<b>Thermal Wake · 2 spaces behind</b> · ':'')+(p.pitTurn40?'Back on track · ':note)+`Gain <b>+${gain} ${gain===1?'space':'spaces'}</b>${gain<dist?' (traffic)':''}. Corner speed stays ${ctx.speed}.${nextTow>1?' <b>'+towTitle(nextTow)+' ×'+nextTow+'</b>':''}`,
         buttons:[{label:`Slipstream +${gain}`,val:true,kind:'primary'},{label:'Skip',val:false}]})===true;
@@ -7741,7 +7760,7 @@ async function aiReact(p,ctx,who,adrBonus){
       if(rank33(p)){
         const v=react33(p,ctx.speed,ctx.crossed);safe=v(extra,ctx.speed+extra)>v(0,ctx.speed)
       }
-      if(!safe||extra<=0||(boxArmed46(p)&&extra>P40.fork-p.pos.idx&&ctx.speed+extra>P40.inCap)){a.done=true;continue;}
+      if(!safe||extra<=0||(boxArmed46(p)&&extra>raceLane57().fork-p.pos.idx&&ctx.speed+extra>raceLane57().inCap)){a.done=true;continue;}
     }
     if(a.type==='upgCooldown'&&!p.hand.some(c=>c.type==='heat')){a.done=true;continue;}
     if(a.type==='reduceStress'&&!p.hand.some(c=>c.type==='stress')){a.done=true;continue;}
@@ -7812,7 +7831,7 @@ async function humanReact(p,ctx,who,adrBonus){
     buttons.push({label:`Boost${boostFree?' (FREE)':''}`,val:'boost',kind:'danger',disabled:!canBoost});
     if(directables.length)buttons.push({label:`Direct Play ▶ (${directables.length})`,val:'direct',kind:'gold'});
     buttons.push({label:'Done',val:'done',kind:'primary ghost'});
-    const margin46=P40.inCap-ctx.speed;
+    const margin46=raceLane57().inCap-ctx.speed;
     const pitNote=boxArmed46(p)?' · Pit ≤6 · '+(margin46<0?'Cross now: miss':canBoost?(margin46?'Safe boost ≤'+margin46:'Boost risks miss'):se.noSlip?'No tow':'Tow safe'):'';
     const sectorNote=[
       se.noCooling?'❄ blocked':'',se.cooldownBonus?`❄ +${se.cooldownBonus}`:'',
@@ -8096,8 +8115,24 @@ function seatTypeCycle(t){
   if(t==='ai')return SETUP.modules.legends?'legend':'human';
   return'human';
 }
+const switch57={original:'usa',pit:'usa_pit'};
+function changeGroup57(pits){
+ const id=SETUP.trackId;
+ if(!!pitLanes57[id]===pits)return;
+ if(pits){
+  switch57.original=id;
+  switch57.rules={championship:SETUP.modules.championship,legends:SETUP.modules.legends};
+  SETUP.trackId=pitLanes57[id+'_pit']?id+'_pit':switch57.pit
+ }else{
+  switch57.pit=id;
+  SETUP.trackId=switch57.original;
+  if(switch57.rules)Object.assign(SETUP.modules,switch57.rules)
+ }
+ if(!SETUP.customLaps)SETUP.laps=(TRACKS.find(t=>t.id===SETUP.trackId)||TRACKS[0]).lapsRequired;
+ renderSetup()
+}
 function renderSetup(){
-  const variant=SETUP.trackId==='japan_pit';
+  const variant=!!pitLanes57[SETUP.trackId];
   if(variant)SETUP.modules.championship=SETUP.modules.legends=false;
   for(const id of ['modChamp','modLegends'])$('#'+id).disabled=variant;
   document.body.classList.toggle('pits40',variant);
@@ -8115,7 +8150,8 @@ function renderSetup(){
   }catch(e){}
   const grid=$('#trackGrid');
   const champ=SETUP.modules.championship;
-  const shownTracks=TRACKS.filter(trackAvailable).sort((a,b)=>+!!b.pit40-+!!a.pit40);
+  const shownTracks=TRACKS.filter(t=>!!t.pit40===variant&&trackAvailable(t));
+  for(const key of ['original','pit'])$('#'+key+'57').setAttribute('aria-pressed',String((key==='pit')===variant));
   if(!shownTracks.some(t=>t.id===SETUP.trackId))SETUP.trackId=(shownTracks[0]||TRACKS[0]).id;
   const redraw34=!PHONE||!phoneState.tiles||phoneState.selected!==SETUP.trackId||
     shownTracks.length!==phoneState.tiles.length||shownTracks.some((t,i)=>phoneState.tiles[i]!==t||t.custom);
@@ -8141,13 +8177,13 @@ function renderSetup(){
     }
     if(t.pit40){
      b.classList.add('japan40');
-     b.querySelector('.tm').textContent=P40.laps+' laps  /  System Mods';
+     b.querySelector('.tm').textContent=t.lapsRequired+' laps  /  System Mods';
     }
     grid.appendChild(b);
     drawTrackPreview(b.querySelector('canvas'),t,SETUP.trackId===t.id);
   }
   // create-track tile
-  {
+  if(!variant){
     const nb=document.createElement('button');
     nb.className='track-opt newtrack';
     nb.innerHTML=`<span class="plus">＋</span><span>CREATE TRACK<br/>FROM BOARD IMAGE</span>`;
@@ -8693,7 +8729,7 @@ function boardImageFor(track){
   return im;
 }
 function roadHeightAt(u){
-  if(TABLE.track?.id!=='japan'&&!TABLE.track?.pit40)return 0;const k=frac(u)*60;
+  if(TABLE.track?.id!=='japan'&&TABLE.track?.id!=='japan_pit')return 0;const k=frac(u)*60;
   if(k<=3)return 4.5;if(k<6)return 4.5*(6-k)/3;
   if(k>=58)return 4.5;if(k>55)return 4.5*(k-55)/3;return 0;
 }
@@ -8770,7 +8806,7 @@ function buildWorld(track,{preview=false}={}){
 gtex.needsUpdate=true;};TABLE.refreshGrid();
 gtex.encoding=THREE.sRGBEncoding;
   TABLE.guideMesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:gtex,transparent:true,depthWrite:false,toneMapped:false}));TABLE.guideMesh.rotation.x=-Math.PI/2;TABLE.guideMesh.position.y=.065;TABLE.guideMesh.visible=TABLE.guide;S.trackGroup.add(TABLE.guideMesh);
-  if(track.id==='japan'||track.pit40)buildJapanBridge(texture);
+  if(track.id==='japan'||track.id==='japan_pit')buildJapanBridge(texture);
   S.cam.target.set(0,0,0);S.cam.look.copy(S.cam.target);S.cam.viewportInitialized=false;TABLE.lastReadout='';resizeScene();
 }
 function spawnCar(pl){
@@ -8979,11 +9015,80 @@ function showTableHelp(){
 /* REDLINE 2086 / THE COPPER STATE
    Hand-built geometry follows the space-indexed racing line exactly.
    All surface maps are generated locally; there are no network dependencies. */
+function yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},works){
+ const cfg=lane57(track.id);
+ if(track.pit40){
+  const curve=S.line40,teal=new THREE.MeshBasicMaterial({color:0x45ffe4});
+  const pos=k=>curve.getPointAt(k/10),tang=k=>curve.getTangentAt(k/10);
+  function strip(a,b,y,m,start=0,end=10){
+   const pp=[],uv=[],idx=[];
+   for(let i=0;i<=100;i++){
+    const u=start+(end-start)*i/100,p=pos(u),t=tang(u);
+    for(const d of [a,b]){pp.push(p.x-t.z*d,y,p.z+t.x*d);uv.push((d-a)/(b-a),u)}
+    if(i){const j=2*i;idx.push(j-2,j-1,j,j,j-1,j+1)}
+   }
+   const geo=new THREE.BufferGeometry();
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+   const o=mesh(geo,m,0,0,0);o.castShadow=false;o.userData.softwareRoad=true;return o
+  }
+  strip(-3.8,3.8,.101,mat.stoneDark,.6,9.45);strip(-3.3,3.3,.11,roadMat);
+  for(const i of [-1,1]){
+   strip(3.08*i,3.31*i,.119,mat.amber,.45,9.5);
+   strip(2.76*i,2.84*i,.12,mat.white,.5,9.5)
+  }
+  const unit=u=>{const p=pos(u),t=tang(u),g=at(p.x,p.z,Math.atan2(-t.z,t.x));g.position.y=.13;return g};
+  for(let i=1;i<10;i++){
+   const g=unit(i),m=i<=cfg.box?mat.amber:teal;
+   const o=box(.15,.012,6.12,m,0,0,0,unit(i-.5));o.castShadow=false;
+   if(i!==cfg.box)for(const d of [-1,1])box(1.4,.012,.19,m,-.45,.008,.49*d,g).rotation.y=.75*d;
+   else{
+    strip(-2.8,2.8,.125,mat.red,cfg.box-.45,cfg.box+.45);
+    for(const d of [-1,1])box(.18,.025,5.6,mat.white,3*d,.01,0,g)
+   }
+   if(Math.abs(i-cfg.box)===1)strip(-2.73,2.73,.121,mat.amber,i-.41,i+.41);
+   const badge=board(String(i).padStart(2,'0'),'',g,0,.038,1.8,1.82,1.24);
+   badge.rotation.x=-Math.PI/2;badge.rotateZ(Math.PI*.5);badge.userData.softwareRoad=true;
+   if(i===1||i===9){
+    const a=i===1?'IN  06':'OUT  06';
+    for(const j of [-1,1])box(.24,3.9,.24,mat.ink,0,1.95,j*3.4,g);
+    box(.32,1.65,7.2,mat.ink,0,4,0,g);
+    box(.44,.18,7.2,m,0,4.9,0,g);
+    for(const j of [-1,1])board(a,'',g,j*.18,4,0,6.65,1.45,j*Math.PI/2);
+   }
+  }
+  const g=unit(cfg.box);
+  landmarks.paddock=pos(cfg.box);
+  // North apron. Open frontage, three shutter bays and illuminated fascia.
+  box(22,.25,9,mat.stone,0,-.2,7,g);
+  box(19,3.7,5,mat.cream,0,1.8,8.1,g);
+  box(20,.45,6.9,mat.red,0,3.85,7.5,g);
+  for(let j=-1;j<=1;j++){
+   const x=j*6;
+   box(5.6,3.2,.32,mat.ink,x,1.58,5.53,g);
+   for(let k=0;k<4;k++)box(5.24,.13,.16,mat.steel,x,3.1-k*.21,5.29,g);
+   box(5.2,.12,.17,teal,x,2.36,5.21,g);
+   box(5.8,2,4,mat.glass,x,5,8,g);
+   box(5.98,.24,4.8,mat.cream,x,6.07,8,g);
+   for(let k=0;k<3;k++)mesh(new THREE.CylinderGeometry(.54,.54,.34,10),mat.rubber,x+1.64,.17+k*.36,4.7,g);
+   box(1.3,1.12,.67,mat.red,x-1.75,.56,4.6,g);
+   for(let k=0;k<3;k++)box(1.05,.06,.1,mat.steel,x-1.75,.94-k*.22,4.2,g);
+  }
+  const sign=board(works + '  /  PIT  05','',g,0,4.35,4.02,18,1.75,Math.PI);
+  const roofSign=board('P I T   /   0 5','',g,0,6.22,8,16,4);roofSign.rotation.x=-Math.PI/2;roofSign.rotateZ(Math.PI);
+  for(const x of [-9,9])flag(g,x,5.7,8,mat.red);
+  for(let i=0;i<6;i++){
+    const q=unit(1.85+i*.44);box(3.95,.72,.53,mat.cream,0,.25,-3.68,q);box(3.82,.2,.58,mat.red,0,.61,-3.68,q)
+  }
+ }
+
+}
 function buildUSADesert(track){
   const root=S.trackGroup, V=THREE.Vector3, tau=Math.PI*2;
   let seed=1966;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const noise=(x,z)=>Math.sin(x*.071+Math.cos(z*.033))*Math.cos(z*.087-x*.021)+Math.sin(x*.19+z*.13)*.32;
   const course=Array.from({length:552},(_,i)=>S.curve.getPointAt(i/552));
+  S.line40=track.pit40?line40(track):null;
+  if(S.line40)course.push(...S.line40.getSpacedPoints(90));
   const nearest=(x,z)=>{let d=1e9;for(let i=0;i<course.length;i++){const p=course[i],dx=x-p.x,dz=z-p.z;d=Math.min(d,dx*dx+dz*dz);}return Math.sqrt(d);};
   const heightAt=(x,z)=>{const d=nearest(x,z),a=Math.max(0,Math.min(1,(d-7)/18));return -.19+a*(.55+noise(x,z)*.43);};
   const colors={sand:0xd1b18a,ochre:0xc4875a,rust:0xa64e32,cream:0xe8dbc1,ink:0x302d28,red:0xb83c25,teal:0x6c6960,roof:0x55524b,chrome:0x8b8679};
@@ -9128,7 +9233,7 @@ function buildUSADesert(track){
       rod([p.x,.64,p.z],[q.x,.64,q.z],.09,mat.steel,root,4);rod([p.x,.93,p.z],[q.x,.93,q.z],.075,mat.steel,root,4);
     }
   }
-  rail(.945,.995,-1);rail(.005,.055,-1);rail(.18,.27,1);rail(.52,.57,-1);rail(.88,.94,1);
+  rail(.945,.995,-1);rail(.005,.055,-1);rail(.18,track.pit40?.249:.27,1);rail(.52,.57,-1);rail(.88,.94,1);
   // Mesa sandstone: irregular capped rings with visible sedimentary bands.
   const mesaMaterial=std(0xffffff,{vertexColors:true,flatShading:true});
   function mesa(x,z,r,h,depth=.72){
@@ -9146,6 +9251,7 @@ function buildUSADesert(track){
     for(let i=0;i<2;i++){const a=i/2*tau;rod([Math.cos(a)*.35,.3,Math.sin(a)*.35],[Math.cos(a)*.28,3.45,Math.sin(a)*.28],.022,mat.cactusDark,g,4);}
   }
   const avoidZones=[];
+  if(S.line40){const pad=S.line40.getPointAt(.5);reserve(pad.x,pad.z-7,16)}
   function reserve(x,z,r){avoidZones.push({x,z,r});}
   function clear(x,z,r=0){return nearest(x,z)>roadHalf+r+2&&avoidZones.every(q=>Math.hypot(x-q.x,z-q.z)>q.r+r);}
   function groupAt(x,z,rot=0){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);g.rotation.y=rot;root.add(g);return g;}
@@ -9241,6 +9347,30 @@ function buildUSADesert(track){
     const p=S.curve.getPointAt(u),t=S.curve.getTangentAt(u),n=new V(-t.z,0,t.x);p.addScaledVector(n,roadHalf+3.5);if(nearest(p.x,p.z)<roadHalf+1)continue;
     for(let i=0;i<3;i++){const tyre=mesh(new THREE.TorusGeometry(.5,.2,3,6),mat.tire,p.x,.25+i*.36,p.z);tyre.rotation.x=Math.PI/2;}
   }
+
+ if(track.pit40){
+   const materials={...mat,stone:mat.adobe,stoneDark:mat.concreteDark,rubber:mat.tire,white:mat.cream};
+   const at=(x,z,a)=>{const g=groupAt(x,z,a);g.position.y=0;return g};
+   const board=(label,sub,g,x,y,z,w,h,angle=0)=>{
+     const face=mesh(new THREE.PlaneGeometry(w,h),plaque(label,sub,w,h,'#292520','#fff1be'),x,y,z,g);
+     face.rotation.y=angle;face.castShadow=false;return face
+   };
+   const flag=(g,x,y,z,m)=>{
+     box(.09,3.7,.09,mat.steel,x,y+1.8,z,g);
+     const f=mesh(new THREE.PlaneGeometry(2.2,1,5,1),new THREE.MeshBasicMaterial({color:0xe34520,side:THREE.DoubleSide}),x+1.1,y+3,z,g);
+     f.userData.usaAnimated=true;animated.push({type:'flag',mesh:f,phase:x});
+   };
+   yard57(track,{mesh,box,at,board,mat:materials,roadMat,landmarks:{},flag},'RED MESA');
+   const pad=S.line40.getPointAt(.5),g=at(pad.x,pad.z-9,0);
+   for(const side of [-1,1]){
+     const x=side*11.8;
+     wedge(3.1,2.35,6.7,4,mat.adobe,x,.05,0,g,-side*.38);
+     hazardPanel(2,1,g,x,2.2,2.1);
+     box(3.4,.35,4.6,mat.ink,x,6.8,0,g);
+     box(2,.21,1,mat.amber,x,7.09,0,g);
+     for(let k=0;k<4;k++)box(1.65,.19,.14,mat.ink,x,4+k*.35,2.08,g);
+   }
+ }
  if(PHONE&&!TABLE.fallback){pack34(root)}else{
   root.updateMatrixWorld(true);
   // Collapse static mesh geometry by material, so scene richness costs few draw calls.
@@ -9254,7 +9384,7 @@ function buildUSADesert(track){
   for(const o of remove)o.parent.remove(o);
   for(const b of batches.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));if(b.m.vertexColors)g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));const o=new THREE.Mesh(g,b.m);o.castShadow=b.cast;o.receiveShadow=b.receive;root.add(o);}
  }
-  S.usa={designVersion:2086,heightAt,bounds:{minX:-112,maxX:112,minZ:-83,maxZ:83},animated,corners:namedCorners,landmarks:{finish:finish.clone(),paddock:pit.clone(),diner:new V(24,0,4),waterTower:new V(-62,0,-37)},roadHeight:.06};
+  S.usa={designVersion:2086,heightAt,bounds:{minX:-112,maxX:112,minZ:-83,maxZ:83},animated,corners:namedCorners,landmarks:{finish:finish.clone(),paddock:S.line40?S.line40.getPointAt(.5):pit.clone(),diner:new V(24,0,4),waterTower:new V(-62,0,-37)},roadHeight:.06};
   return S.usa;
 }
 function animateUSAWorld(dt,time){
@@ -9294,7 +9424,7 @@ function buildGlobalWorld(track){
  const nearest=(x,z)=>{let d=Infinity;for(const q of course){const a=x-q.x,b=z-q.z;d=Math.min(d,a*a+b*b);}return Math.sqrt(d);};
  const elevation=u=>typeof roadHeightAt==='function'?roadHeightAt(u):0;
  const zones=[],reserved=[],animated=[],occluders=[],landmarks={},namedCorners=[];
- if(track.pit40){const p=S.line40.getPointAt(P40.box/P40.end);reserved.push({x:p.x,z:p.z-6,r:15})}
+ if(track.pit40){const p=S.line40.getPointAt(lane57(track.id).box/lane57(track.id).end);reserved.push({x:p.x,z:p.z-6,r:15})}
  function site(nx,nz,r){const wanted=new V((nx-.5)*W,0,(nz-.5)*H);let best=null,score=Infinity;
   for(let i=0;i<550;i++){const x=i===0?wanted.x:(rand()-.5)*(W+13),z=i===0?wanted.z:(rand()-.5)*(H+10);if(nearest(x,z)<R+r+1.5||reserved.some(q=>Math.hypot(x-q.x,z-q.z)<r+q.r+1))continue;const s=Math.hypot(x-wanted.x,z-wanted.z);if(s<score){score=s;best={x,z,r};}}
   if(!best)return null;reserved.push(best);return best;
@@ -9366,7 +9496,7 @@ function buildGlobalWorld(track){
   }else for(let j=-6;j<6;j++)ribbon(side*R,side*(R+.57),.13,j%2?mat.red:mat.white,u+j*span/6,u+(j+1)*span/6,2);
  }
  // Open bridge soffit and side rails keep Japan's crossing unambiguous.
- if(track.id==='japan'||track.pit40){
+ if(track.id==='japan'||track.id==='japan_pit'){
   for(let k=-2;k<=5;k++){const u=k/60,p=S.curve.getPointAt(u),t=S.curve.getTangentAt(u),n=new V(-t.z,0,t.x),y=elevation(u);if(y<.6)continue;for(const side of[-1,1]){const q=p.clone().addScaledVector(n,(R+.4)*side);const post=box(.35,Math.max(.5,y),.35,mat.stone,q.x,y/2-.1,q.z);post.name='Overpass pier';}}
   for(const [a,b]of[[-2/60,5/60]])for(const side of[-1,1]){ribbon(side*(R+.05),side*(R+.24),.55,mat.cream,a,b,56);ribbon(side*(R+.05),side*(R+.24),.9,mat.ink,a,b,56);}
  }
@@ -9422,7 +9552,7 @@ function buildGlobalWorld(track){
   landmark(.53,.66,13,g=>{for(let row=0;row<9;row++){const m=row%3===0?mat.red:row%3===1?mat.yellow:mat.pink;box(20,.12,1.3,m,0,.1,-7+row*1.8,g);for(let j=0;j<10;j++)orb(.25,m,-9+j*2,.4,-7+row*1.8,g);}house(g,7,-7,5,5,4);},'waterTower');
   landmark(.81,.43,13,g=>{for(let i=-1;i<=1;i++){const b=house(g,i*7,0,6,7,7+i,'flat');roof(b,6.3,7.3,4,7+i+.2);for(let j=0;j<3;j++)box(5-j*1.5,1,.45,mat.roof,0,8+i+j,3.65,b);}},'canalHouses');
   for(let i=0;i<7;i++)ridge(-.1+i*.19,1.13,17,4+rand()*5);
- }else if(track.id==='japan'||track.pit40){
+ }else if(track.id==='japan'||track.id==='japan_pit'){
   landmark(.29,.60,13,g=>{for(let floor=0;floor<3;floor++){const w=13-floor*3,d=10-floor*2,y=floor*3.5;box(w,3,d,mat.cream,0,y+1.5,0,g);for(let j=-2;j<=2;j++)box(.14,2.8,d+.3,mat.wood,j*w*.2,y+1.5,0,g);roof(g,w+3,d+3,2,y+3);box(w+3,.18,.3,mat.accent,0,y+3,d/2+1.3,g);}flag(g,0,13,0);},'diner');
   landmark(.75,.27,13,g=>{house(g,0,0,20,10,5,'flat');box(21,.5,11,mat.roof,0,5.5,0,g);for(let i=-2;i<=2;i++){box(2.8,2.5,.1,mat.glass,i*3.7,3,5.1,g);box(2.5,1.5,3,mat.steel,i*3.7,6.5,-2,g);}tower(g,8,-5,9);board('SAKURA WORKS','RACING DEVELOPMENT',g,0,4.9,5.2,16,1.2);},'waterTower');
   for(let i=0;i<8;i++)ridge(-.11+i*.17,-.17,17,8+rand()*10);
@@ -9448,70 +9578,7 @@ function buildGlobalWorld(track){
  for(let i=0;i<100;i++){const x=(rand()-.5)*(W+55),z=(rand()-.5)*(H+55);if(clear(x,z,.9))rock(x,z,.45+rand()*(track.id==='board_scotland'?2:1));}
  // Braking furniture adds scale without hiding cells.
  for(let ci=0;ci<track.corners.length;ci++){const u=track.corners[ci].cornerLineIndex/track.spacesCount;for(let k=1;k<6;k++){const uu=u-k*.003,p=S.curve.getPointAt(uu),t=S.curve.getTangentAt(uu),n=new V(-t.z,0,t.x);p.addScaledVector(n,R+1.3);if(nearest(p.x,p.z)<R+.3)continue;const o=box(.9,.5,.5,k%2?mat.cream:mat.accent,p.x,elevation(uu)+.26,p.z);o.rotation.y=Math.atan2(-t.z,t.x);}}
- if(track.pit40){
-  const curve=S.line40,teal=new THREE.MeshBasicMaterial({color:0x45ffe4});
-  const pos=k=>curve.getPointAt(k/10),tang=k=>curve.getTangentAt(k/10);
-  function strip(a,b,y,m,start=0,end=10){
-   const pp=[],uv=[],idx=[];
-   for(let i=0;i<=100;i++){
-    const u=start+(end-start)*i/100,p=pos(u),t=tang(u);
-    for(const d of [a,b]){pp.push(p.x-t.z*d,y,p.z+t.x*d);uv.push((d-a)/(b-a),u)}
-    if(i){const j=2*i;idx.push(j-2,j-1,j,j,j-1,j+1)}
-   }
-   const geo=new THREE.BufferGeometry();
-   geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-   const o=mesh(geo,m,0,0,0);o.castShadow=false;o.userData.softwareRoad=true;return o
-  }
-  strip(-3.8,3.8,.101,mat.stoneDark,.6,9.45);strip(-3.3,3.3,.11,roadMat);
-  for(const i of [-1,1]){
-   strip(3.08*i,3.31*i,.119,mat.amber,.45,9.5);
-   strip(2.76*i,2.84*i,.12,mat.white,.5,9.5)
-  }
-  const unit=u=>{const p=pos(u),t=tang(u),g=at(p.x,p.z,Math.atan2(-t.z,t.x));g.position.y=.13;return g};
-  for(let i=1;i<10;i++){
-   const g=unit(i),m=i<=P40.box?mat.amber:teal;
-   const o=box(.15,.012,6.12,m,0,0,0,unit(i-.5));o.castShadow=false;
-   if(i!==P40.box)for(const d of [-1,1])box(1.4,.012,.19,m,-.45,.008,.49*d,g).rotation.y=.75*d;
-   else{
-    strip(-2.8,2.8,.125,mat.red,P40.box-.45,P40.box+.45);
-    for(const d of [-1,1])box(.18,.025,5.6,mat.white,3*d,.01,0,g)
-   }
-   if(Math.abs(i-P40.box)===1)strip(-2.73,2.73,.121,mat.amber,i-.41,i+.41);
-   const badge=board(String(i).padStart(2,'0'),'',g,0,.038,1.8,1.82,1.24);
-   badge.rotation.x=-Math.PI/2;badge.rotateZ(Math.PI*.5);badge.userData.softwareRoad=true;
-   if(i===1||i===9){
-    const a=i===1?'IN  06':'OUT  06';
-    for(const j of [-1,1])box(.24,3.9,.24,mat.ink,0,1.95,j*3.4,g);
-    box(.32,1.65,7.2,mat.ink,0,4,0,g);
-    box(.44,.18,7.2,m,0,4.9,0,g);
-    for(const j of [-1,1])board(a,'',g,j*.18,4,0,6.65,1.45,j*Math.PI/2);
-   }
-  }
-  const g=unit(P40.box);
-  landmarks.paddock=pos(P40.box);
-  // North apron. Open frontage, three shutter bays and illuminated fascia.
-  box(22,.25,9,mat.stone,0,-.2,7,g);
-  box(19,3.7,5,mat.cream,0,1.8,8.1,g);
-  box(20,.45,6.9,mat.red,0,3.85,7.5,g);
-  for(let j=-1;j<=1;j++){
-   const x=j*6;
-   box(5.6,3.2,.32,mat.ink,x,1.58,5.53,g);
-   for(let k=0;k<4;k++)box(5.24,.13,.16,mat.steel,x,3.1-k*.21,5.29,g);
-   box(5.2,.12,.17,teal,x,2.36,5.21,g);
-   box(5.8,2,4,mat.glass,x,5,8,g);
-   box(5.98,.24,4.8,mat.cream,x,6.07,8,g);
-   for(let k=0;k<3;k++)mesh(new THREE.CylinderGeometry(.54,.54,.34,10),mat.rubber,x+1.64,.17+k*.36,4.7,g);
-   box(1.3,1.12,.67,mat.red,x-1.75,.56,4.6,g);
-   for(let k=0;k<3;k++)box(1.05,.06,.1,mat.steel,x-1.75,.94-k*.22,4.2,g);
-  }
-  const sign=board('SAKURA  /  PIT  05','',g,0,4.35,4.02,18,1.75,Math.PI);
-  const roofSign=board('P I T   /   0 5','',g,0,6.22,8,16,4);roofSign.rotation.x=-Math.PI/2;roofSign.rotateZ(Math.PI);
-  for(const x of [-9,9])flag(g,x,5.7,8,mat.red);
-  for(let i=0;i<6;i++){
-    const q=unit(1.85+i*.44);box(3.95,.72,.53,mat.cream,0,.25,-3.68,q);box(3.82,.2,.58,mat.red,0,.61,-3.68,q)
-  }
- }
-
+ if(track.pit40)yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},'SAKURA');
  // Retain animated props and the Japan occlusion road; merge all other static
  // meshes by material + software paint layer for modest desktop/mobile cost.
  if(PHONE&&!TABLE.fallback){pack34(root)}else{
@@ -10222,7 +10289,7 @@ function usaMode(){return typeof getPresentationMode==='function'?getPresentatio
 function usaEvent(kind,p,data={}){if(USA.active&&!TABLE.preview&&typeof usaStoryEvent==='function'){cue24(kind,data);usaStoryEvent(kind,p,data);}}
 function usaCancelShot(){USA.shot=null;if(USA.introDone){const done=USA.introDone;USA.introDone=null;done();}}
 buildWorld=function(track,opts={}){
-  USA.generation++;USA.shot=null;USA.introDone=null;USA.softFaces=null;USA.softSignature=null;USA.dynamicRoots=[];USA.particles=[];USA.progress.clear();USA.active=!!(track.id==='usa'||typeof GLOBAL_WORLD_STYLES!=='undefined'&&GLOBAL_WORLD_STYLES[track.id]);
+  USA.generation++;USA.shot=null;USA.introDone=null;USA.softFaces=null;USA.softSignature=null;USA.dynamicRoots=[];USA.particles=[];USA.progress.clear();USA.active=!!((track.id==='usa'||track.id==='usa_pit')||typeof GLOBAL_WORLD_STYLES!=='undefined'&&GLOBAL_WORLD_STYLES[track.id]);
   document.body.classList.toggle('usa-world',USA.active);
   if(!USA.active){S.scene.fog=null;S.scene.background=new THREE.Color(0x163331);S.camera=new THREE.OrthographicCamera(-110,110,80,-80,.1,1200);return usaBase.build(track,opts);}
   clearGroup(S.trackGroup);clearGroup(S.carsGroup);S.cars.clear();S.tweens=[];S.podium=null;S.skyDome=null;S.activeRing=null;
@@ -10230,13 +10297,13 @@ buildWorld=function(track,opts={}){
   TABLE.track=track;TABLE.preview=!!opts.preview;TABLE.lastReadout='';S.worldW=220;S.boardAx=1;S.boardAz=1/track.aspect;
   S.laneOff=S.worldW*track.roadWidth*.235;S.roadHalf=S.laneOff*2;S.curve=makeSpaceCurve(track);
   S.trackGroup=new THREE.Group();S.carsGroup=new THREE.Group();S.scene.add(S.trackGroup,S.carsGroup);
-  USA.theme=typeof GLOBAL_WORLD_STYLES!=='undefined'&&GLOBAL_WORLD_STYLES[track.id]||{sky:0xd3bfa1,fog:0xdec6a5,sun:0xffd8a1,title:'Desert Grand Prix',subtitle:'THE COPPER STATE'};
+  USA.theme=typeof GLOBAL_WORLD_STYLES!=='undefined'&&GLOBAL_WORLD_STYLES[track.id]||{sky:0xd3bfa1,fog:0xdec6a5,sun:0xffd8a1,title:'Desert Grand Prix',subtitle:track.id==='usa_pit'?'RED MESA  /  Infield service loop':'THE COPPER STATE'};
   document.body.dataset.circuit=track.id;const caption=$('#previewName');if(caption)caption.dataset.world=USA.theme.subtitle||USA.theme.title;
   S.scene.background=new THREE.Color(USA.theme.sky);S.scene.fog=new THREE.Fog(USA.theme.fog,300,900);
   S.camera=new THREE.PerspectiveCamera(42,1,.3,1800);
   if(S.dirLight){S.dirLight.color.set(USA.theme.sun||0xffe4bc);S.dirLight.intensity=USA.theme.sunIntensity||1.9;S.dirLight.position.set(-100,180,-60);}
   if(!TABLE.fallback){S.renderer.toneMappingExposure=1.05;applyQuality(PHONE?INK.quality:USA.quality)}
-  if(track.id==='usa')buildUSADesert(track);else buildGlobalWorld(track);apexStage(track);
+  if((track.id==='usa'||track.id==='usa_pit'))buildUSADesert(track);else buildGlobalWorld(track);apexStage(track);
   const ring=new THREE.Mesh(new THREE.RingGeometry(S.laneOff*.80,S.laneOff*.96,40),new THREE.MeshBasicMaterial({color:0xffefb4,transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.15;S.trackGroup.add(ring);S.activeRing=ring;
   const guide=document.createElement('canvas'),rows=Math.ceil(track.spacesCount/16);guide.width=512;guide.height=rows*32;const gc=guide.getContext('2d');
   const tex=new THREE.CanvasTexture(guide);
@@ -10282,7 +10349,7 @@ spawnCar=function(pl){if(!USA.active)return usaBase.spawn(pl);const mesh=buildUS
 placeCarVisual=function(pl){if(!USA.active)return usaBase.place(pl);const r=S.cars.get(pl.id);if(!r||r.parked||paint40(r))return;const {p,t}=poseAt(r.u,r.laneVal);r.group.position.copy(p);r.group.position.y=roadHeightAt(r.u)+.067;
  const yaw=Math.atan2(-t.z,t.x)+r.spin+(r.yawFX||0);
  let grade=0;
- if(TABLE.track.id==='japan'||TABLE.track.pit40){
+ if(TABLE.track.id==='japan'||TABLE.track.id==='japan_pit'){
    const du=1/720,a=poseAt(r.u-du,r.laneVal).p,b=poseAt(r.u+du,r.laneVal).p;
    grade=Math.atan2(roadHeightAt(r.u+du)-roadHeightAt(r.u-du),a.distanceTo(b))
  }
@@ -10292,7 +10359,7 @@ function usaParticle(pos,spin=false){if(USA.particles.length>=96||usaMode()==='i
 function usaFrame(dt){
   if(!USA.active||dt<=0)return;USA.time+=dt;
   if(usaMode()!=='instant'&&typeof animateUSAWorld==='function')animateUSAWorld(dt,USA.time);
-  if(usaMode()!=='instant'&&typeof animateGlobalWorld==='function'&&TABLE.track.id!=='usa')animateGlobalWorld(dt,USA.time);
+  if(usaMode()!=='instant'&&typeof animateGlobalWorld==='function'&&TABLE.track.id!=='usa'&&TABLE.track.id!=='usa_pit')animateGlobalWorld(dt,USA.time);
   for(const rec of S.cars.values()){
     const p=rec.group.position;if(rec.lastPos){const speed=p.distanceTo(rec.lastPos)/Math.max(.001,dt);rec.motion+=(Math.min(1,speed/13)-rec.motion)*Math.min(1,dt*12);}
     rec.lastPos=p.clone();const tan=S.curve.getTangentAt(rec.u),ahead=S.curve.getTangentAt(rec.u+.004);rec.turn=clamp(tan.x*ahead.z-tan.z*ahead.x,-.3,.3)*3;
@@ -11113,7 +11180,7 @@ drawTrackPreview=function(cv,t,sel){
  if(t.pit40){const coords=line40(t).getSpacedPoints(40).map(v=>p([v.x/220+.5,v.z/220+.5/t.aspect]));
  c.beginPath();for(const [x,y] of coords)c.lineTo(x,y);
  c.strokeStyle='#171919';c.lineWidth=10;c.stroke();c.strokeStyle='#ffc43e';c.lineWidth=5;c.stroke();
- c.fillStyle='#ffc43e';c.fillRect(coords[Math.round(40*P40.box/P40.end)][0]-6,coords[Math.round(40*P40.box/P40.end)][1]-6,12,12);c.font='italic bold 18px Arial';c.fillText('PIT',22,31)}
+ c.fillStyle='#ffc43e';c.fillRect(coords[Math.round(40*lane57(t.id).box/lane57(t.id).end)][0]-6,coords[Math.round(40*lane57(t.id).box/lane57(t.id).end)][1]-6,12,12);c.font='italic bold 18px Arial';c.fillText('PIT',22,31)}
 };
 const inkShowSettings=showUSAPresentationSettings;
 showUSAPresentationSettings=function(){
@@ -11129,7 +11196,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 56</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 57</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -12241,7 +12308,7 @@ function action36(canvas,f,s,m,track,mode,readout){
  function place(i,u,l,yaw){
   const g=model(i).group,{p,t}=poseAt(u,l*width);
   g.position.copy(p);g.position.y=roadHeightAt(u)+.067;
-  const grade=(track.id==='japan'||track.pit40)?Math.atan2(roadHeightAt(u+.001)-roadHeightAt(u-.001),curve.getPointAt(u+.001).distanceTo(curve.getPointAt(u-.001))):0;
+  const grade=(track.id==='japan'||track.id==='japan_pit')?Math.atan2(roadHeightAt(u+.001)-roadHeightAt(u-.001),curve.getPointAt(u+.001).distanceTo(curve.getPointAt(u-.001))):0;
   g.rotation.set(0,Math.atan2(-t.z,t.x),grade,'YZX');g.rotateY(yaw);
   return g
  }
@@ -12312,7 +12379,7 @@ function action36(canvas,f,s,m,track,mode,readout){
  function render2(w,h,k,u,l,yaw,wear){
   board??=mapBase();
   const p=curve.getPointAt(u),scale=Math.min(w/10,h/8)/width;
-  ctx.save();ctx.fillStyle=['usa','southafrica','mexico','spain'].includes(f.track)?'#ca7951':'#658178';ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.fillStyle=['usa','usa_pit','southafrica','mexico','spain'].includes(f.track)?'#ca7951':'#658178';ctx.fillRect(0,0,w,h);
   ctx.translate(w*.5,h*.5);ctx.scale(scale,scale);ctx.translate(-p.x,-p.z);
   ctx.strokeStyle='#ffe9ba30';ctx.lineWidth=.05;
   for(let j=-120;j<=120;j+=3){ctx.beginPath();ctx.moveTo(j,-120);ctx.lineTo(j,120);ctx.moveTo(-120,j);ctx.lineTo(120,j);ctx.stroke()}
@@ -13701,22 +13768,28 @@ if(PHONE){
  document.addEventListener('visibilitychange',wake34);
 }
 // Japan: Pit Stops. Distances use grid centres; the bypass is wholly between T3 and T4.
-const P40={id:'japan_pit',laps:2,fork:34,merge:43,box:5,end:10,inCap:6,outCap:6};
-const base40=TRACKS.find(t=>t.id==='japan');
-TRACKS.push({...base40,id:P40.id,name:'Japan: Pit Stops',official:false,pit40:true,lapsRequired:P40.laps});
-GLOBAL_WORLD_STYLES[P40.id]={...GLOBAL_WORLD_STYLES.japan,subtitle:'Sakura Works  /  Infield service loop'};
-SKY31[P40.id]=SKY31.japan;climates[P40.id]=climates.japan;
+const japanLane57={open:18,id:'japan_pit',laps:2,fork:34,merge:43,box:5,end:10,inCap:6,outCap:6};
+const usaLane57={id:'usa_pit',open:12,laps:2,fork:18,merge:25,box:5,end:10,inCap:6,outCap:6};
+const pitLanes57={usa_pit:usaLane57,japan_pit:japanLane57};
+function lane57(id){return pitLanes57[id]||japanLane57}
+function raceLane57(){return lane57(G?.track?.id)}
+for(const base of ['usa','japan']){
+ const t=TRACKS.find(t=>t.id===base),id=base+'_pit';
+ TRACKS.push({...t,id,name:t.name+': Pit Stops',official:false,pit40:true,lapsRequired:lane57(id).laps});
+ SKY31[id]=SKY31[base];climates[id]=climates[base];
+}
+GLOBAL_WORLD_STYLES.japan_pit={...GLOBAL_WORLD_STYLES.japan,subtitle:'Sakura Works  /  Infield service loop'};
 function spec40(p){
  const a=p.pit40;
  if(!a)return '';
- if(a.step)return a.step<P40.box&&!a.serviced?'Box in '+(P40.box-a.step):'Exit in '+(P40.end-a.step);
+ if(a.step)return a.step<raceLane57().box&&!a.serviced?'Box in '+(raceLane57().box-a.step):'Exit in '+(raceLane57().end-a.step);
  if(p.lap<0)return 'Pit guide';
- if(p.lap>=G.track.lapsRequired-1&&(a.lap===p.lap||p.pos.idx>P40.fork||p.finished))return 'Pits closed';
- if(a.lap===p.lap||p.pos.idx>P40.fork)return 'Pit next lap';
- return (a.call?'Box':'Pit')+' · '+(P40.fork+1-p.pos.idx);
+ if(p.lap>=G.track.lapsRequired-1&&(a.lap===p.lap||p.pos.idx>raceLane57().fork||p.finished))return 'Pits closed';
+ if(a.lap===p.lap||p.pos.idx>raceLane57().fork)return 'Pit next lap';
+ return (a.call?'Box':'Pit')+' · '+(raceLane57().fork+1-p.pos.idx);
 }
 function canBox40(p){
- return !!p.pit40&&!p.pit40.step&&p.lap>=0&&p.lap<G.track.lapsRequired&&p.pit40.lap!==p.lap&&p.pos.idx>=18&&p.pos.idx<=P40.fork
+ return !!p.pit40&&!p.pit40.step&&p.lap>=0&&p.lap<G.track.lapsRequired&&p.pit40.lap!==p.lap&&p.pos.idx>=raceLane57().open&&p.pos.idx<=raceLane57().fork
 }
 function supply40(p){
  const stock=buildUpgradeDeck('all').filter(c=>c.type==='upgrade');
@@ -13872,7 +13945,7 @@ function crewPlan47(p,limit){
 }
 function repair52(p){
  const before=weathering(teamCar(film(),p));
- const after=p.pit40.step===P40.box?0:Math.max(0,before-1);
+ const after=p.pit40.step===raceLane57().box?0:Math.max(0,before-1);
  return {before,after,label:before===after?'':(after?'Repair':'Full repair')+' · Stage '+(before+1)+' → '+(after+1)}
 }
 // Entry records a visit before offering service. Skipping a bay does not start a new visit.
@@ -13922,21 +13995,21 @@ async function service41(p){
 
 // Score the actual landing once, after the reveal has resolved.
 function allowance41(step){
- return step>0&&step<P40.end?Math.max(1,3-Math.abs(step-P40.box)):0
+ return step>0&&step<raceLane57().end?Math.max(1,3-Math.abs(step-raceLane57().box)):0
 }
 function title41(step){
  return ['','Quick service','Near miss','Perfect stop'][allowance41(step)]
 }
 function pitGoal41(p){
  const a=p.pit40;
- if(!a.step)return Math.min(P40.inCap,P40.fork-p.pos.idx+P40.box);
- if(a.step<P40.box&&!a.serviced)return P40.box-a.step;
- const distance=P40.end-a.step;
- if(!p.isAI||distance>P40.outCap)return distance;
+ if(!a.step)return Math.min(raceLane57().inCap,raceLane57().fork-p.pos.idx+raceLane57().box);
+ if(a.step<raceLane57().box&&!a.serviced)return raceLane57().box-a.step;
+ const distance=raceLane57().end-a.step;
+ if(!p.isAI||distance>raceLane57().outCap)return distance;
  // Use safe surplus movement without targeting an overspeed exit.
- const {corner,dist}=nextCornerFrom(P40.merge);
+ const {corner,dist}=nextCornerFrom(raceLane57().merge);
  const limit=corner.speedLimit+(cornerAdjustments(corner.cornerLineIndex).limitMod||0)+2;
- return Math.min(P40.outCap,Math.max(distance+dist-1,limit))
+ return Math.min(raceLane57().outCap,Math.max(distance+dist-1,limit))
 }
 function estimate40(p){
  const a=p?.pit40;
@@ -13945,8 +14018,8 @@ function estimate40(p){
   document.querySelectorAll('#pitGrid44 .hit').forEach(c=>c.classList.remove('hit'));return
  }
  const cards=p.hand.filter(c=>UI.selected.includes(c.id)),msg=$('#dockMsg');
- const fork=a.step?0:P40.fork-p.pos.idx;
- const target=a.step?pitGoal41(p):fork+P40.box;
+ const fork=a.step?0:raceLane57().fork-p.pos.idx;
+ const target=a.step?pitGoal41(p):fork+raceLane57().box;
  let low=0,high=0,heat=0;
  const basics=[...p.deck,...p.discard].filter(c=>c.type==='basic').map(c=>c.value);
  for(const c of cards){
@@ -13961,7 +14034,7 @@ function estimate40(p){
  const k=a.step+low-fork,aim=!clutter44&&cards.length&&low===high&&k>0&&(a.step||low<=6)?landing43(p,k):null;
  let label='';
  if(clutter44)label='Cluttered · No move · Gear 1!';
- else if(!cards.length)label=a.step?'Aim for '+target+' · Exit ≤6':'Entry ≤ 6 · '+fork+' to fork · '+P40.box+' to box';
+ else if(!cards.length)label=a.step?'Aim for '+target+' · Exit ≤6':'Entry ≤ 6 · '+fork+' to fork · '+raceLane57().box+' to box';
  else if(heat+shift>p.engine.length)label='Low Heat · replacement flip';
  else if(low!==high)label='Speed '+low+'–'+high+' · '+(high>6?(!a.step?'Risk: miss entry':'Watch exit speed'):'Target '+target);
  else if(!a.step&&k===0)label='At fork · Speed '+low+(low>6?' · Tow misses entry':low===6?' · Tow safe, boost risks miss':' · Entry ≤6');
@@ -13969,9 +14042,9 @@ function estimate40(p){
  else if(!a.step&&low>6)label='Speed '+low+' · Miss entry!';
  else if(aim&&!aim.to)label='Pit full · Call held';
  else if(aim&&aim.to===a.step)label='Hold · No open space ahead';
- else if(aim&&aim.to<P40.end)label=(aim.to<Math.min(P40.end,k)?'Traffic → ':'')+'Pit'+' '+aim.to+' · '+(a.serviced?(P40.end-aim.to)+' to exit':title41(aim.to));
- else if(aim?.to===P40.end)label=(aim.carry<k-P40.end?'Traffic · ':'')+'Grid '+(aim.placed.idx+1)+' · '+(low>P40.outCap?'+2 Stress!':'Flying Start +2');
- else label='Pit '+k+' · '+(a.serviced?(P40.end-k)+' to exit':offerText54(a,k));
+ else if(aim&&aim.to<raceLane57().end)label=(aim.to<Math.min(raceLane57().end,k)?'Traffic → ':'')+'Pit'+' '+aim.to+' · '+(a.serviced?(raceLane57().end-aim.to)+' to exit':title41(aim.to));
+ else if(aim?.to===raceLane57().end)label=(aim.carry<k-raceLane57().end?'Traffic · ':'')+'Grid '+(aim.placed.idx+1)+' · '+(low>raceLane57().outCap?'+2 Stress!':'Flying Start +2');
+ else label='Pit '+k+' · '+(a.serviced?(raceLane57().end-k)+' to exit':offerText54(a,k));
  msg.textContent=label;
  msg.style.color=label.includes('!')||label.includes('Risk:')?'#ffab62':'';
  const box=$('#pitGrid44 .aim41');
@@ -13982,17 +14055,17 @@ function estimate40(p){
 function occupant43(step,except){
  return G.players.find(q=>q!==except&&q.pit40?.step===step)
 }
-function pitIdx45(k){return P40.fork+Math.floor(k*(P40.merge-P40.fork)/P40.end)}
+function pitIdx45(k){return raceLane57().fork+Math.floor(k*(raceLane57().merge-raceLane57().fork)/raceLane57().end)}
 function landing43(p,target){
  const from=p.pit40.step;
- if(target>=P40.end){
+ if(target>=raceLane57().end){
   // The merge costs one step like any other grid. Only the landing needs a free lane.
-  for(let carry=Math.floor(target-P40.end);carry>=0;carry--){
-   const placed=findBestSpot((P40.merge+carry)%N());
-   if(placed)return {to:P40.end,placed,carry}
+  for(let carry=Math.floor(target-raceLane57().end);carry>=0;carry--){
+   const placed=findBestSpot((raceLane57().merge+carry)%N());
+   if(placed)return {to:raceLane57().end,placed,carry}
   }
  }
- for(let to=Math.min(P40.end-1,target);to>from;to--){
+ for(let to=Math.min(raceLane57().end-1,target);to>from;to--){
   if(!occupant43(to,p))return {to,placed:{idx:pitIdx45(to),lane:0}}
  }
  return {to:from,placed:{...p.pos}}
@@ -14006,24 +14079,24 @@ function reactMove46(p,steps,speed){
 }
 function towPlan46(p,dist,speed){
  if(boxArmed46(p)){
-  const approach=P40.fork-p.pos.idx;
+  const approach=raceLane57().fork-p.pos.idx;
   if(dist>approach){
-   if(speed>P40.inCap){
+   if(speed>raceLane57().inCap){
     const gain=towSpace(p,dist);
     return {gain,note:gain>approach?'Miss entry · ':''}
    }
    const {to,carry=0}=landing43(p,dist-approach);
-   if(to)return {gain:approach+to+carry,note:to===P40.end?'Merge · ':'Pit '+to+' · '};
+   if(to)return {gain:approach+to+carry,note:to===raceLane57().end?'Merge · ':'Pit '+to+' · '};
    return {gain:towSpace(p,approach),note:'Pit full · '}
   }
  }
  return {gain:towSpace(p,dist),note:''}
 }
 function split40(p,speed,steps=speed){
- const a=p.pit40,from=a.step,approach=from?0:P40.fork-p.pos.idx;
+ const a=p.pit40,from=a.step,approach=from?0:raceLane57().fork-p.pos.idx;
  if(!from){
   if(!a.call||!canBox40(p)||steps<=approach)return;
-  if(speed>P40.inCap){
+  if(speed>raceLane57().inCap){
    a.call=false;a.lap=p.lap;
    a.misses=(a.misses||0)+1;
    log('<b>'+safeText(p.name)+'</b> · Missed pit entry: '+speed+' exceeds 6. Staying on track.','warn');
@@ -14044,12 +14117,12 @@ function split40(p,speed,steps=speed){
 
   a.stops.push({lap:p.lap+1,entry:G.round,entrySpeed:speed,parts:[],stress:0})
  }
- const stop=a.stops.at(-1),exit=to===P40.end,blocked=to+carry<target,penalty=exit&&speed>P40.outCap;
+ const stop=a.stops.at(-1),exit=to===raceLane57().end,blocked=to+carry<target,penalty=exit&&speed>raceLane57().outCap;
  if(blocked)stop.delays43=(stop.delays43||0)+1;
  if(exit){
   stop.exit=G.round;stop.exitSpeed=speed;stop.fly42=penalty?0:2;
   stop.carry=carry;
-  stop.gate43=nextCornerFrom(P40.merge).corner.cornerLineIndex;
+  stop.gate43=nextCornerFrom(raceLane57().merge).corner.cornerLineIndex;
   if(penalty){
    addStressToHand(p,2);stop.stress=2;
    toast(p.name+' · Pit exit / +2 Stress','hot')
@@ -14057,7 +14130,7 @@ function split40(p,speed,steps=speed){
  }
  const grant=!exit&&!a.serviced&&to>from?allowance41(to):0;
  const detail=exit?'Exit '+speed+' → grid '+(placed.idx+1)+(blocked?' · Traffic':'')+(penalty?' · +2 Stress in hand':' · Corner limit +'+stop.fly42+' ready'):
-  (blocked?'Traffic · ':'')+'Pit'+' '+to+(grant?' · '+title41(to)+' · '+offerText54(a,to):' · '+(P40.end-to)+' to exit');
+  (blocked?'Traffic · ':'')+'Pit'+' '+to+(grant?' · '+title41(to)+' · '+offerText54({...a,step:to},to):' · '+(raceLane57().end-to)+' to exit');
  log('<b>'+safeText(p.name)+'</b> · '+detail,penalty||blocked?'warn':'good');
  const res={cornerCrossed:[],crossedFinishFinal:false,fromIdx:p.pos.idx,fromLane:p.pos.lane,rawSteps:approach+to-from,placed,
   pit:{from,to,approach,carry,waiting:blocked&&to===from,service:!!grant,exit,detail}};
@@ -14065,7 +14138,7 @@ function split40(p,speed,steps=speed){
  p.pitTurn40=true;
  if(exit&&carry){
   // Start at the merge so normal gate, lap, replay and finish checks see only the road leg.
-  p.pos={idx:P40.merge,lane:placed.lane};
+  p.pos={idx:raceLane57().merge,lane:placed.lane};
   const road=moveSteps(p,carry);
   res.rawSteps+=road.rawSteps;
   res.cornerCrossed=road.cornerCrossed;
@@ -14117,7 +14190,7 @@ function install41(p,pairs){
  }
 }
 function upgradeSave41(){
- if(G.track?.id!==P40.id)return;
+ if(!G.track?.pit40)return;
  for(const p of G.players){
   const a=p.pit40;if(!a||a.rules>=41)continue
   const owed=(a.ordered||[]).filter(o=>!o.fitted).map(o=>[o.slot,o.part]);
@@ -14149,14 +14222,14 @@ function upgradeSave41(){
   const a=p.pit40;
   const s=a.stops.at(-1);
   if(s?.exit!=null&&s.fly42&&!s.used42&&p.lap+1===s.lap){
-   s.gate43=nextCornerFrom(P40.merge).corner.cornerLineIndex;
+   s.gate43=nextCornerFrom(raceLane57().merge).corner.cornerLineIndex;
    s.checked43=G.track.corners.filter(g=>g.cornerLineIndex>=s.gate43&&g.cornerLineIndex<=p.pos.idx).map(g=>g.cornerLineIndex)
   }
  }
  for(const p of old.filter(p=>p.pit40.step).sort((p,q)=>q.pit40.step-p.pit40.step)){
   const a=p.pit40;
-  const target=clamp(a.step-6+P40.box,1,P40.end-1);
-  const order=Array.from({length:P40.end-1},(_,j)=>j+1).sort((x,y)=>Math.abs(x-target)-Math.abs(y-target)||x-y);
+  const target=clamp(a.step-6+raceLane57().box,1,raceLane57().end-1);
+  const order=Array.from({length:raceLane57().end-1},(_,j)=>j+1).sort((x,y)=>Math.abs(x-target)-Math.abs(y-target)||x-y);
   const slot=order.find(k=>!reserved.has(k));
   reserved.add(slot);a.step=slot;p.pos={idx:pitIdx45(a.step),lane:0}
  }
@@ -14164,7 +14237,7 @@ function upgradeSave41(){
 // Dominator compares the uncommitted road play with service before shifting.
 // Use visible positions and own cards only. Never inspect a rival's locked plan.
 function pitRead53(p,road,b,gears){
- const a=p.pit40,gap=P40.fork-p.pos.idx;
+ const a=p.pit40,gap=raceLane57().fork-p.pos.idx;
  const heat=p.hand.filter(c=>c.type==='heat').length,stress=p.hand.filter(c=>c.type==='stress').length;
  const traffic=G.players.filter(q=>q!==p&&q.pit40?.step);
  const first=!a.stops.length,early=p.lap<G.track.lapsRequired-1;
@@ -14174,19 +14247,19 @@ function pitRead53(p,road,b,gears){
   const y=land33(b,reach,2+cell.se.slipBonus+road.slip);
   if(bill33(b,reach,y,road.speed,road.mod)<=road.heat)reach=y
  }
- const target=Math.min(P40.inCap,gap+P40.box),bay=target-gap;
+ const target=Math.min(raceLane57().inCap,gap+raceLane57().box),bay=target-gap;
  // Rivals ahead resolve first. Allow for their likely movement before crediting a pass.
  const ahead=G.players.filter(q=>q!==p&&!q.finished&&carSortKey(q)>carSortKey(p));
  const passes=road.heat<0?0:ahead.filter(q=>{
   const distance=Math.floor(carSortKey(q)/10)-Math.floor(carSortKey(p)/10);
-  const pace=q.pit40?.step?Math.min(5,P40.end-q.pit40.step+2):Math.min(8,Math.max(3,2*(gears?.get(q)??q.gear)));
+  const pace=q.pit40?.step?Math.min(5,raceLane57().end-q.pit40.step+2):Math.min(8,Math.max(3,2*(gears?.get(q)??q.gear)));
   return reach>distance+pace&&target<=distance+pace
  }).length;
  const blocked=bay>0&&traffic.some(q=>q.pit40.step===bay);
  const empty=Math.max(0,3-p.engine.length);
  const need=Math.min(heat,3)*((a.mods.M||a.mods.W||a.mods.S) ? .6 : 1.05)+Math.min(stress,3)*.8+empty*.8;
  // A stop also buys two higher corner limits if the exit stays legal.
- const benefit=need+(first?(early?3.9:3.5):3.1)+(bay===P40.box ? .85 : bay>0 ? .25 : 0);
+ const benefit=need+(first?(early?3.9:3.5):3.1)+(bay===raceLane57().box ? .85 : bay>0 ? .25 : 0);
  const trafficCost=traffic.length*.6+(blocked ? .65:0);
  const timeCost=Math.max(0,reach-target)*(early ? .18 : .22);
  const passCost=Math.min(3,passes)*1.1;
@@ -14200,7 +14273,7 @@ function choosePit40(p,gears){
  if(!a.step){
   if(rank33(p)===2&&canBox40(p)){
    a.call=false;
-   const gap=P40.fork-p.pos.idx;
+   const gap=raceLane57().fork-p.pos.idx;
    const {best,board}=plan33(p,2,true);
    if(!best)return;
    const read=pitRead53(p,best,board,gears);
@@ -14220,14 +14293,14 @@ function choosePit40(p,gears){
    const timing=G.players.indexOf(p)%3;
    a.call=(!a.stops.length&&(needs||timing===p.lap))||(a.stops.length>0&&needs&&p.engine.length<=1);
   }
-  if(!a.call||!canBox40(p)||(rank33(p)!==2&&p.pos.idx<P40.fork-10))return
+  if(!a.call||!canBox40(p)||(rank33(p)!==2&&p.pos.idx<raceLane57().fork-10))return
  }
  // Use normal shifting and card counts on both sides of the fork.
  const cards=p.hand.filter(canPlay),expected=spec33(p).mean;
  // Approach the fork in one fast move when possible. A move ending on
  // the fork is legal above six; only crossing into the lane is capped.
- const gap=P40.fork-p.pos.idx;
- const stage53=rank33(p)===2&&!a.step&&gap>=P40.inCap;
+ const gap=raceLane57().fork-p.pos.idx;
+ const stage53=rank33(p)===2&&!a.step&&gap>=raceLane57().inCap;
  const goal=stage53?gap:pitGoal41(p);
  let best=-Infinity,pick=[],gear=p.gear;
  const seen=new Map();
@@ -14240,7 +14313,7 @@ function choosePit40(p,gears){
    const g=arr.length;
    const fee=shiftHeatCost(p,g);
    if(Math.abs(g-p.gear)<=2&&cost+fee<=p.engine.length){
-    const over=sum>6&&(a.step?sum+a.step>=P40.end:sum>P40.fork-p.pos.idx);
+    const over=sum>6&&(a.step?sum+a.step>=raceLane57().end:sum>raceLane57().fork-p.pos.idx);
     const score=-Math.abs(sum-goal)*3-risk-(stage53&&sum>6&&arr.some(c=>flips33(c))?9:0)-(fee+cost)*1.5-(over?18:0)-(sum<1?25:0);
     if(score>best){best=score;pick=arr;gear=g}
    }
@@ -14270,12 +14343,12 @@ function spread41(){
 }
 function laneDash41(gb,p){
  const box=usaMake('div','aim41 queue43'),labels=[];
- for(let k=1;k<=P40.end;k++){
-  const car=k===P40.end?null:occupant43(k);
-  const busy=k===P40.end&&!findBestSpot(P40.merge);
-  const cell=usaMake('b',car===p?'now':car||busy?'taken43':k===P40.box?'bay':'',k===P40.end?P40.merge+1:k);
-  if(k===P40.end){cell.style.flex='1.5';cell.style.borderLeft='2px solid #78ead5'}
-  const desc=(k===P40.end?'Merge':'Pit '+k)+(car?' · '+car.name:busy?' · blocked':' · open');
+ for(let k=1;k<=raceLane57().end;k++){
+  const car=k===raceLane57().end?null:occupant43(k);
+  const busy=k===raceLane57().end&&!findBestSpot(raceLane57().merge);
+  const cell=usaMake('b',car===p?'now':car||busy?'taken43':k===raceLane57().box?'bay':'',k===raceLane57().end?raceLane57().merge+1:k);
+  if(k===raceLane57().end){cell.style.flex='1.5';cell.style.borderLeft='2px solid #78ead5'}
+  const desc=(k===raceLane57().end?'Merge':'Pit '+k)+(car?' · '+car.name:busy?' · blocked':' · open');
   cell.title=desc;cell.setAttribute('aria-label',desc);cell.dataset.k=k;
   if(car){cell.style.setProperty('--paint',car.color.css);labels.push(desc)}
   box.append(cell)
@@ -14284,17 +14357,20 @@ function laneDash41(gb,p){
  box.title='Yellow: you. Team stripe: occupied. Mint: projected landing.';
  gb.replaceChildren(box)
 }
+function guideLane57(p){return lane57(p?G.track.id:SETUP.trackId)}
 function map43(p){
+ const cfg=guideLane57(p),t=TRACKS.find(t=>t.id===cfg.id),next=nextCornerFrom(cfg.merge,t);
+ const span=cfg.merge-cfg.fork;
  let marks='';
  for(let i=0;i<=10;i++){
   const x=28+i*45.4,y=136-Math.sin(i*Math.PI/10)*77;
   const car=p&&i>0&&i<10?occupant43(i):null;
   const color=i===5?'#ed4a2b':i===4||i===6?'#ffbe39':i===0||i===10?'#ffefd1':i<5?'#ffcf76':'#75e2c8';
   if(car)marks+='<circle cx="'+x+'" cy="'+y+'" r="20" fill="none" stroke="'+car.color.css+'" stroke-width="5"/>';
-  marks+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="'+color+'"/><text x="'+x+'" y="'+(y+7)+'" font-size="21" fill="'+(i===5?'white':'#181919')+'">'+(i===0?35:i===10?44:i)+'</text>'
+  marks+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="'+color+'"/><text x="'+x+'" y="'+(y+7)+'" font-size="21" fill="'+(i===5?'white':'#181919')+'">'+(i===0?cfg.fork+1:i===10?cfg.merge+1:i)+'</text>'
  }
  const line=Array.from({length:11},(_,i)=>[28+i*45.4,136-Math.sin(i*Math.PI/10)*77]);
- return '<svg viewBox="0 0 510 200" role="img" aria-label="Grid 35 to 44. Nine spaces on track or ten via service at pit 5."><path fill="#1c1d1d" d="M0 0H510V200H0Z"/><path fill="#ed4a2b" d="M178 0H344L328 34H162Z"/><g font-size="21" fill="#fff0d0"><text x="255" y="24">BOX 05  /  '+(p?.pit40&&!firstVisit54(p.pit40)?'CREW':'×3')+'</text><text x="69" y="32" fill="#ffca61">IN ≤ 6</text><text x="442" y="32" fill="#75e2c8">OUT ≤ 6</text></g><path d="M28 136H482" stroke="#59554b" stroke-width="28"/><polyline points="'+line.join(' ')+'" stroke="#47443e" stroke-linejoin="round" fill="none" stroke-width="34"/>'+marks+'<text x="255" y="143" fill="#fff3dc" font-size="20">STAY OUT   /   9 SPACES →</text><text x="255" y="184" fill="#75e2c8" font-size="19">MERGE 44   /   2 SPACES TO LIMIT 5</text></svg>'
+ return '<svg viewBox="0 0 510 200" role="img" aria-label="Grid '+(cfg.fork+1)+' to '+(cfg.merge+1)+'. '+span+' spaces on track or ten via service at pit 5."><path fill="#1c1d1d" d="M0 0H510V200H0Z"/><path fill="#ed4a2b" d="M178 0H344L328 34H162Z"/><g font-size="21" fill="#fff0d0"><text x="255" y="24">BOX 05  /  '+(p?.pit40&&!firstVisit54(p.pit40)?'CREW':'×3')+'</text><text x="69" y="32" fill="#ffca61">IN ≤ 6</text><text x="442" y="32" fill="#75e2c8">OUT ≤ 6</text></g><path d="M28 136H482" stroke="#59554b" stroke-width="28"/><polyline points="'+line.join(' ')+'" stroke="#47443e" stroke-linejoin="round" fill="none" stroke-width="34"/>'+marks+'<text x="255" y="143" fill="#fff3dc" font-size="20">STAY OUT   /   '+span+' SPACES →</text><text x="255" y="184" fill="#75e2c8" font-size="19">MERGE '+(cfg.merge+1)+'   /   '+next.remaining+' SPACES TO BASE LIMIT '+next.corner.speedLimit+'</text></svg>'
 }
 
 function report41(a){
@@ -14304,10 +14380,15 @@ function report41(a){
 function skipAction40(p,a){return p.pitTurn40&&['accelerate','draft','slipBonus','doubleSlip'].includes(a.type)}
 function line40(t){
  const V=THREE.Vector3,pt=i=>t.spacePath[i*8+4],H=220/t.aspect;
- return new THREE.CatmullRomCurve3([pt(P40.fork),[.422,.80],[.371,.701],[.306,.660],[.24,.67],[.175,.712],[.127,.798],pt(P40.merge)].map(([x,y])=>new V((x-.5)*220,0,(y-.5)*H)),false,'centripetal')
+ if(t.id==='usa_pit'){
+  const point=i=>new V((pt(i)[0]-.5)*220,0,(pt(i)[1]-.5)*H);
+  const a=point(usaLane57.fork),b=point(usaLane57.merge);
+  return new THREE.CatmullRomCurve3([a,new V(a.x-7,0,60),new V(a.x-17,0,48),new V(a.x-23,0,45),new V(b.x+23,0,45),new V(b.x+17,0,48),new V(b.x+7,0,60),b],false,'centripetal')
+ }
+ return new THREE.CatmullRomCurve3([pt(lane57(t.id).fork),[.422,.80],[.371,.701],[.306,.660],[.24,.67],[.175,.712],[.127,.798],pt(lane57(t.id).merge)].map(([x,y])=>new V((x-.5)*220,0,(y-.5)*H)),false,'centripetal')
 }
 function branch40(step){
- const curve=S.line40,k=clamp(step/P40.end,0,1);
+ const curve=S.line40,k=clamp(step/raceLane57().end,0,1);
  return {p:curve.getPointAt(k),t:curve.getTangentAt(k)}
 }
 function paint40(r){
@@ -14324,12 +14405,12 @@ function lens40(r){
 async function travel40(pl,res){
  const a=res.pit,r=S.cars.get(pl.id),gen=USA.generation;
  if(!a.from)log('<b>'+safeText(pl.name)+'</b> · BOX / lap '+(pl.lap+1)+' · limit 6');
- if(a.carry)log('<b>'+safeText(pl.name)+'</b> · Carried '+a.carry+' past grid '+(P40.merge+1)+' to grid '+(res.placed.idx+1)+'.');
- const label=a.service?'Service bay':a.waiting||!res.rawSteps?'Hold position':a.exit?'Back on track':a.to<P40.box?'Pit entry':'Pit exit';
- dockInfo({step:pl.name+' / '+label,msg:a.detail||(a.waiting?'Traffic ahead. Hold for a clear space.':a.exit?'Grid '+(P40.merge+1)+' · Check for a slipstream.':'Limit 6 · '+(a.to<P40.box?(P40.box-a.to)+' to service':(P40.end-a.to)+' to merge'))});
- INK.lastSpeed.set(pl.id,res.rawSteps);USA.progress.set(pl.id,pl.lap*60+pl.pos.idx);
+ if(a.carry)log('<b>'+safeText(pl.name)+'</b> · Carried '+a.carry+' past grid '+(raceLane57().merge+1)+' to grid '+(res.placed.idx+1)+'.');
+ const label=a.service?'Service bay':a.waiting||!res.rawSteps?'Hold position':a.exit?'Back on track':a.to<raceLane57().box?'Pit entry':'Pit exit';
+ dockInfo({step:pl.name+' / '+label,msg:a.detail||(a.waiting?'Traffic ahead. Hold for a clear space.':a.exit?'Grid '+(raceLane57().merge+1)+' · Check for a slipstream.':'Limit 6 · '+(a.to<raceLane57().box?(raceLane57().box-a.to)+' to service':(raceLane57().end-a.to)+' to merge'))});
+ INK.lastSpeed.set(pl.id,res.rawSteps);USA.progress.set(pl.id,pl.lap*N()+pl.pos.idx);
  if(!r)return;
- const l=r.laneVal,end=laneOffsetVal(pl.pos.lane),from=(res.fromIdx+.5)/60;
+ const l=r.laneVal,end=laneOffsetVal(pl.pos.lane),from=(res.fromIdx+.5)/N();
  const lens=!UI.turbo&&usaMode()!=='instant'&&(!pl.isAI||usaMode()==='full')&&res.rawSteps>0;
  if(lens)USA.shot={type:'service40'};
  if(usaMode()!=='instant'&&res.rawSteps){
@@ -14337,10 +14418,10 @@ async function travel40(pl,res){
    if(gen!==USA.generation)return;
    let u=easeInOut(k)*res.rawSteps;
    if(u<a.approach){
-    r.move40=poseAt(from+u/60,l*(1-ramp25(0,a.approach,u)));
-   }else if(a.exit&&a.from+u-a.approach>P40.end){
-    const road=a.from+u-a.approach-P40.end;
-    r.move40=poseAt((P40.merge+.5+road)/N(),end)
+    r.move40=poseAt(from+u/N(),l*(1-ramp25(0,a.approach,u)));
+   }else if(a.exit&&a.from+u-a.approach>raceLane57().end){
+    const road=a.from+u-a.approach-raceLane57().end;
+    r.move40=poseAt((raceLane57().merge+.5+road)/N(),end)
    }else{
     const step=a.from+u-a.approach,v=branch40(step);
     // Draw a brief pass around parked cars. Only the centre line can be occupied.
@@ -14348,14 +14429,14 @@ async function travel40(pl,res){
     for(let j=a.from+1;j<a.to;j++)if(occupant43(j,pl))sway=Math.max(sway,1-ramp25(.16,1,Math.abs(step-j)));
     if(sway){v.p.x+=v.t.z*2.32*sway;v.p.z-=v.t.x*2.32*sway;v.size=1-.18*sway}
     if(!a.approach&&!a.from)v.p.lerp(poseAt(from,l).p,1-ramp25(0,1,step));
-    if(a.exit&&step>P40.end-1){const merge=poseAt((P40.merge+.5)/60,end);v.p.lerp(merge.p,ramp25(P40.end-1,P40.end,step));v.t.lerp(merge.t,ramp25(P40.end-1,P40.end,step)).normalize()}
+    if(a.exit&&step>raceLane57().end-1){const merge=poseAt((raceLane57().merge+.5)/N(),end);v.p.lerp(merge.p,ramp25(raceLane57().end-1,raceLane57().end,step));v.t.lerp(merge.t,ramp25(raceLane57().end-1,raceLane57().end,step)).normalize()}
     r.move40=v
    }
    paint40(r)
   },resolve))
  }
  if(gen!==USA.generation)throw BEAT_CANCEL;
- delete r.move40;r.u=(pl.pos.idx+.5)/60;r.laneVal=end;placeCarVisual(pl);spread41();
+ delete r.move40;r.u=(pl.pos.idx+.5)/N();r.laneVal=end;placeCarVisual(pl);spread41();
  if(USA.shot?.type==='service40')USA.shot=null;
  if(a.service&&(!pl.isAI||USAP.prefs.mode!=='instant')){cue24('gear');toast(pl.name+' · '+title41(a.to)+' / '+offerText54(pl.pit40,a.to),'gold')}
 }
@@ -14364,7 +14445,7 @@ function pitOrder40(p){
  const label=()=>{
  button.textContent=spec40(p)+'  /  '+modCount47(p)+' mods';
  button.classList.toggle('armed',a.call||!!a.step);
- if(canBox40(p))button.textContent=(a.call?'Box on':'Pit plan')+' · '+(P40.fork+1-p.pos.idx)+' to Pit 1';
+ if(canBox40(p))button.textContent=(a.call?'Box on':'Pit plan')+' · '+(raceLane57().fork+1-p.pos.idx)+' to Pit 1';
  const fly=flying42(p);
  if(fly){button.textContent='Flying Start +'+fly;button.classList.add('armed')}
  button.setAttribute('aria-label',button.textContent+' · Open pit strategy');
@@ -14375,15 +14456,15 @@ function pitOrder40(p){
  $('#dockBtns').prepend(button);label()
 }
 
-function panel40(k,title){
+function panel40(k,title,id=G?.track?.id){
  const d=usaMake('dialog','pit40');
  d.setAttribute('aria-label',title);
- d.innerHTML='<header><small>JPN &nbsp; / &nbsp; SAKURA WORKS &nbsp; + &nbsp; '+k+'</small><h2>'+title+'</h2></header><section></section><footer></footer>';
+ d.innerHTML='<header><small>'+(id==='usa_pit'?'USA &nbsp; / &nbsp; RED MESA':'JPN &nbsp; / &nbsp; SAKURA WORKS')+' &nbsp; + &nbsp; '+k+'</small><h2>'+title+'</h2></header><section></section><footer></footer>';
  document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
  return [d,d.querySelector('section'),d.lastChild]
 }
 function brief40(p,refresh){
- const [d,body,foot]=panel40(laps56(p?G.track.lapsRequired:SETUP.laps).toUpperCase(),'Japan: Pit Stops');
+ const [d,body,foot]=panel40(laps56(p?G.track.lapsRequired:SETUP.laps).toUpperCase(),TRACKS.find(t=>t.id===guideLane57(p).id).name,guideLane57(p).id);
  body.innerHTML=map43(p);
  guide47(body,p);
  const ok=usaMake('button','',refresh&&canBox40(p)?'Keep plan':'Got it');ok.onclick=()=>d.close();foot.append(ok);
@@ -14399,7 +14480,7 @@ function brief40(p,refresh){
 function garage41(p,limit){
  return new Promise(done=>{
   const a=p.pit40,old=installed40(p),picks=new Map();
-  const [d,body,foot]=panel40('PIT 0'+a.step+'   /   '+(P40.end-a.step)+' TO EXIT',title41(a.step));
+  const [d,body,foot]=panel40('PIT 0'+a.step+'   /   '+(raceLane57().end-a.step)+' TO EXIT',title41(a.step));
   const cap=crewCap42(a.step),qty=t=>p.hand.filter(c=>c.type===t).length;
   const brief=usaMake('div','feedback40'),crew=usaMake('div','crew47'),tray=usaMake('div','slots40'),mods=usaMake('div');
   d.insertBefore(brief,body);
@@ -14471,7 +14552,7 @@ function guide47(body,p){
    tray.append(usaMake('span','',k?code47(p,k):c?cardName(c)+' '+cardSpeedText(c):'Open slot'))
   });body.append(tray)
  }
- body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids 19–35. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>System Mods on your first pit visit only.</b> Fit up to 3 at Pit 5, 2 at Pit 4 or 6, or 1 elsewhere. Leaving the lane ends this opportunity, even if you fit none. A missed entry does not count.</p><p><b>One service per visit.</b> At Pit 5, clear any amount of Heat and Stress. At Pit 4 or 6, clear up to 2 of each. Elsewhere, clear 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Pit 5 fully repairs your car. Other stops repair one stage. Spin-out totals stay on record. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid 44. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Each mod permanently replaces one upgrade for this race. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
+ body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids '+(guideLane57(p).open+1)+'–'+(guideLane57(p).fork+1)+'. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>System Mods on your first pit visit only.</b> Fit up to 3 at Pit 5, 2 at Pit 4 or 6, or 1 elsewhere. Leaving the lane ends this opportunity, even if you fit none. A missed entry does not count.</p><p><b>One service per visit.</b> At Pit 5, clear any amount of Heat and Stress. At Pit 4 or 6, clear up to 2 of each. Elsewhere, clear 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Pit 5 fully repairs your car. Other stops repair one stage. Spin-out totals stay on record. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid '+(guideLane57(p).merge+1)+'. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Each mod permanently replaces one upgrade for this race. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
  for(const key of Object.keys(MOD47)){
   const b=tile47(key,a&&key in a.mods?code47(p,key):MOD47[key].name);
   const info=usaMake('div',b.className);info.style.cssText=b.style.cssText;info.append(...b.childNodes);body.append(info)
@@ -14479,7 +14560,7 @@ function guide47(body,p){
  body.insertAdjacentHTML('beforeend','<p><b>Single lane.</b> Shift and play normally. No boost, draft or slipstream inside. Pass occupied spaces but land on the nearest free space at or behind your target. Hold if blocked. Dominator weighs traffic, Heat and Stress in hand, and chances to pass on track. It stays out while two or more cars occupy the lane and reassesses each turn.</p>')
 }
 
-function crewCap42(step){return step===P40.box?Infinity:allowance41(step)}
+function crewCap42(step){return step===raceLane57().box?Infinity:allowance41(step)}
 
 async function crewScene42(p,d){
  usaEvent('crew42',p,d);
@@ -14499,7 +14580,7 @@ function lens42(rec,cut){
  const look=pose.p.clone().addScaledVector(t,fly?s*.62:0);look.y+=s*.48;
  const desired=look.clone().addScaledVector(t,(fly?-5.8-2*k:5*Math.cos(theta))*s*wide)
   .addScaledVector(side,(fly?3.7-5.6*k:-5*Math.sin(theta))*s*wide);
- if(!fly&&[1,P40.end-1].includes(rec.player.pit40.step)) {
+ if(!fly&&[1,raceLane57().end-1].includes(rec.player.pit40.step)) {
   desired.copy(look).addScaledVector(t,(rec.player.pit40.step===1?1:-1)*6*s*wide).addScaledVector(side,-2*s);
   desired.y+=1.8*s;return {desired,look}
  }
@@ -14508,14 +14589,14 @@ function lens42(rec,cut){
 }
 
 function panel42(kind,pl,d,time){
- const fly=kind==='fly42',el=usaMake('div','jpn42 '+kind),step=d.step??P40.box,b=d.fly||2;
+ const fly=kind==='fly42',el=usaMake('div','jpn42 '+kind),step=d.step??raceLane57().box,b=d.fly||2;
  el.style.setProperty('--life',time+'ms');
  const blades=Array.from({length:12},(_,i)=>'<g transform="rotate('+i*30+')"><path d="M-6 -62 4 -80 13 -79 2 -62Z" fill="#706257"/><path d="M-4 -47 8 -48 2 -19 -5 -19Z" fill="#e8d7b3" stroke="#161513" stroke-width="2"/><circle cy="-24" r="2.6" fill="#181919"/></g>').join('');
  const art=fly?'<svg class="apexArc43" viewBox="0 0 400 200" preserveAspectRatio="none"><path d="M-30 190 Q30 16 460 90" fill="none" stroke="#8cffe5" stroke-dasharray="20 12" stroke-width="2"/></svg><div class="flight42"><i></i><i></i><i></i><b>+'+b+'</b></div>':
  '<svg class="impact42" viewBox="-120 -120 240 240"><path fill="#ffbf39" d="M-120 43 -83 -24 -116 -97 -26 -75 18 -119 28 -87 110 -115 72 -44 117 -54 80 0 117 35 69 43 56 101 -27 75 -85 116 -68 59Z"/>'+
  '<g class="rim42"><circle r="86" stroke="#ffefcc" stroke-width="4" fill="#141416"/><circle r="53" fill="#603522" stroke="#f7a537" stroke-width="6"/>'+blades+'<circle r="18" fill="#ab301c" stroke="#141416" stroke-width="3"/><path fill="#fff2cf" d="M-14 0 -7 -12H7L14 0 7 12H-7Z"/></g>'+
  '<g class="gun42" stroke="#171719" stroke-width="4" fill="#f8edcb"><path d="M-3 -8H67V9H-3Z"/><path d="M58 10H86L81 74H42Z"/><path fill="#c6361d" d="M30 -14 54 -24H97L111 -10V16L92 27H52L30 15Z"/><path fill="#ffb634" d="M36 15V-15L50 -21V22Z"/><path d="M67 -12H96M67 -4H99M67 4H99M67 12H96"/><path fill="#1e1d1a" d="M42 66H85V82H38Z"/></g></svg>';
- const label=fly?'Limit '+(d.limit??8):(step===P40.box?'On the mark':Math.abs(step-P40.box)===1?'Close call':'Quick stop');
+ const label=fly?'Limit '+(d.limit??8):(step===raceLane57().box?'On the mark':Math.abs(step-raceLane57().box)===1?'Close call':'Quick stop');
  const result=fly?('Speed '+(d.speed??6)+'  /  '+((d.speed??6)>(d.limit??8)?'Over by '+(d.speed-d.limit):d.speed===d.limit?'Perfect Apex':'Clean corner')):(d.heat+' Heat cooled  /  '+d.stress+' Stress cleared  /  '+(d.swaps??3)+' fitted');
  el.innerHTML='<div class="burst"></div><div class="crewID42">'+portrait(teamIndex(pl))+'<span></span></div>'+art+
  '<div class="ribbon42"><small></small><strong>'+(fly?'Flying Start':'Pit Crew Service')+'</strong><em></em></div>';
