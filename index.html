@@ -2456,8 +2456,8 @@ body.in-setup #pitGrid44{display:none}
 .crewStrip42 span{grid-column:1}
 .crewStrip42 .crewOnly42{grid-row:1/3;grid-column:2;background:#80ead8;color:#191718;font:700 16px/1 var(--cond);padding:5px 9px}
 @media(max-width:460px){.crewStrip42,.crewStrip42 .crewOnly42{font-size:14px;letter-spacing:0}.crewStrip42{padding:5px;gap:1px 3px}.crewStrip42 .crewOnly42{padding:4px}}
-body:has(#gl:is([data-cut=crew42],[data-cut=fly42])) :is(#viewTools,#freeMove){visibility:hidden}
-#gl:is([data-cut=crew42],[data-cut=fly42]) #skipCut{top:6px;right:6px}
+body:has(#gl:is([data-cut=crew42],[data-cut=fly42],[data-cut^=mod])) :is(#viewTools,#freeMove){visibility:hidden}
+#gl:is([data-cut=crew42],[data-cut=fly42],[data-cut^=mod]) #skipCut{top:6px;right:6px}
 .jpn42{position:absolute;inset:0;overflow:hidden;isolation:isolate;pointer-events:none;--hi:#ffbc39;--ink:#191819;--paper:#fff1ce;--flare:#c33b21;--fx:50%;--fy:50%;text-transform:uppercase;background:linear-gradient(119deg,#19131388,transparent 41%,transparent 64%,#191313ac);animation:ex42 var(--life) both}
 .jpn42.fly42{--hi:#7affdf;--flare:#006664}
 .jpn42 .burst{inset:-24%;translate:var(--bx,0) var(--by,0);animation:focus42 .68s linear infinite;opacity:.7}
@@ -2495,7 +2495,7 @@ body:has(#gl:is([data-cut=crew42],[data-cut=fly42])) :is(#viewTools,#freeMove){v
 @keyframes wheel42{from{rotate:-440deg}36%,65%{rotate:0deg}to{rotate:300deg}}
 @keyframes gun42{0%,19%,76%,100%{translate:68% 36%}34%,60%{translate:0}36%,42%,48%{translate:1% 1%}39%,45%,51%{translate:-1% -1%}}
 @keyframes trail42{0%,100%{opacity:.2;translate:-60%}60%{opacity:1;translate:0}99%{opacity:0;translate:42%}}
-body:has(#gl:is([data-cut=crew42],[data-cut=fly42])) #toasts{visibility:hidden}
+body:has(#gl:is([data-cut=crew42],[data-cut=fly42],[data-cut^=mod])) #toasts{visibility:hidden}
 
 .apex #pitGrid44 .queue43 b.taken43{color:#ffe4b8;background:#181716;box-shadow:inset 0 -5px var(--paint,#dc5635)}
 .apex #pitGrid44 .queue43 .now{background:#ffbe3d;color:#171817}
@@ -2522,6 +2522,28 @@ body:has(#gl:is([data-cut=crew42],[data-cut=fly42])) #toasts{visibility:hidden}
 .apex .card.sys47 .cf.etch .rl-card-footer{background:#09564d;color:#fff}
 @media(max-width:480px){.pit40 .mod47{grid-template-columns:36px 1fr auto;font-size:14px}.mod47 i{font-size:29px}.mod47 strong{font-size:20px}.pit40 .slots40{gap:4px}.pit40 .bay47{font-size:14px}.pit40 .crew47 b{font-size:19px}}
 @media(max-height:500px){.pit40 .mod47{padding-block:4px}.pit40 .mod47 strong{font-size:18px}}
+.mod48 .impact42{color:var(--hi);overflow:visible}
+.mod48 .ribbon42 strong{color:var(--paper);font-size:min(10cqw,17cqh);-webkit-text-stroke:.02em var(--ink);paint-order:stroke fill}
+.mod48 .ribbon42 em{border-bottom:.16em solid var(--hi)}
+.mod48 .ribbon42 small{letter-spacing:.035em}
+.mod48 .stream48{stroke-dasharray:49 11 8 12;animation:sweep48 .44s linear infinite}
+.mod48 .draft48{animation:launch48 1.4s ease-in-out alternate infinite}
+.mod48 .rotor48{animation:fan48 1.45s linear infinite}
+.mod48 .quench48{animation:chill48 1.25s infinite}
+.mod48 .blast48{animation:burn48 .29s ease-in-out alternate infinite}
+.mod48 .spark48{animation:shock48 .88s ease-out infinite}
+.mod48 .nozzle48{animation:shake48 .15s alternate infinite}
+@container (max-aspect-ratio: 6/5){
+ .mod48 .ribbon42 strong{font-size:13.6cqw}
+ .mod48 .impact42{width:44cqw;right:1%;top:34%}
+}
+@keyframes sweep48{to{stroke-dashoffset:160}}
+@keyframes launch48{from{translate:-11px 8px}to{translate:12px -12px}}
+@keyframes fan48{to{rotate:360deg}}
+@keyframes chill48{from{opacity:0;translate:0 20px}40%{opacity:1}to{opacity:0;translate:0 -45px}}
+@keyframes burn48{from{transform:scale(.76,1)}to{transform:scale(1.1,.88)}}
+@keyframes shock48{from{scale:.64;opacity:1}to{scale:1.16;opacity:0}}
+@keyframes shake48{to{translate:1px -2px}}
 </style></head>
 <body class="in-setup">
 
@@ -3097,13 +3119,25 @@ function doCooldown(p,n,cap){
   }
   return moved;
 }
+// Reach depends on a revealed Wake this turn, not the mod slot or another slip bonus.
+function wakeActive50(p){
+ return !!p.pit40&&p.play.some(c=>c.mode47==='W')
+}
+function towTarget50(p){
+ const i=p.pos.idx,j=stepForward(i);
+ const near=occupiedAt(j).find(Boolean)||occupiedAt(i).find(q=>q&&q.id!==p.id);
+ if(near)return {car:near,extended:false};
+ if(wakeActive50(p)){
+  const car=occupiedAt(stepForward(j)).find(Boolean);
+  if(car)return {car,extended:true}
+ }
+ return null
+}
 function slipEligible(p){
   if(p.pit40?.step)return false;
   if(p.pitTurn40&&p.pit40?.stops.at(-1)?.exit!==G.round)return false;
   if(e30('winds')&&p.gear<3)return false;
-  const same=occupiedAt(p.pos.idx).some(x=>x&&x.id!==p.id);
-  const ahead=occupiedAt(stepForward(p.pos.idx)).some(x=>x);
-  return same||ahead;
+  return !!towTarget50(p);
 }
 /* ─────────── AI (ported heuristics) ─────────── */
 function nearestCornerAhead(idx,maxSteps){
@@ -3131,7 +3165,7 @@ function board33(p){
  for(let i=0;i<n;i++){
   const idx=(p.pos.idx+i)%n,c=cornerAtEnter(idx),a=c&&cornerAdjustments(idx);
   road.push({idx,gate:c&&{limit:c.speedLimit+(a.limitMod||0)+gateBonus43(p,idx,p.lap+Number(idx<p.pos.idx)),hot:+!!a.overheat,press:isPressCorner(idx)},full:occ[idx]>=2,
-   tow:!!(occ[idx]||occ[(idx+1)%n]),wet:isFlooded(idx),se:sectorEffectsForPlayer({pos:{idx}})})
+   tow:!!(occ[idx]||occ[(idx+1)%n]),wakeTow:!!occ[(idx+2)%n],wet:isFlooded(idx),se:sectorEffectsForPlayer({pos:{idx}})})
  }
  return {n,road,left};
 }
@@ -3216,7 +3250,7 @@ function plan33(p,rank){
    if(to>=b.left){if(need<=tank)score+=65+to*1.5;}
    else{
     if(l.wet&&g>=3)score-=.86;
-    if(pro&&l.tow&&!l.se.noSlip&&(!e30('winds')||g>=3)){
+    if(pro&&(l.tow||(nw&&l.wakeTow))&&!l.se.noSlip&&(!e30('winds')||g>=3)){
      const y=land33(b,to,2+slip+l.se.slipBonus-off),bill=bill33(b,0,y,speed,mod);
      if(bill<=tank)score+=Math.max(0,y-to-(bill-need)*rate)*.56
     }
@@ -3266,7 +3300,7 @@ function react33(p,speed,crossed){
   if(end>=b.left)return 90+end*3;
   const dest=b.road[end%b.n];
   let score=end-bill*(tank>=4?.43:tank>=2?.68:.92);
-  if(elite&&tow&&dest.tow&&!dest.se.noSlip&&(!e30('winds')||p.gear>=3)){
+  if(elite&&tow&&(dest.tow||(dest.wakeTow&&wakeActive50(p)))&&!dest.se.noSlip&&(!e30('winds')||p.gear>=3)){
    const y=land33(b,end,2+dest.se.slipBonus+(p._turnSlipBonus||0)-Number(e30('difficult')));
    const extra=bill33(b,end,y,v,tm);
    if(y>=b.left&&bill+extra<=tank)score+=65+y-end;
@@ -7351,6 +7385,7 @@ async function resolveCar(p,adrEligible){
     await w(200);
     if(c.type==='stress'&&c.revealedCard){stripAdd(c.revealedCard,'flip →');await w(240);}
   }
+  if(p.pit40&&p.play.some(c=>c.mode47))await showHeat48(p);
   ctx.speed=rl.res.pit&&!rl.res.pit.exit?rl.res.rawSteps:rl.speed;speedAward30(p,ctx);
   ctx.crossed=rl.res.cornerCrossed.slice();
   dockInfo({step:`${who} — Move`,msg:`Gear ${p.gear} · moving <b>${rl.res.pit?rl.res.rawSteps:rl.speed}</b> spaces.`,speed:ctx.speed});
@@ -7411,22 +7446,22 @@ async function resolveCar(p,adrEligible){
       const dist=Math.max(0,2+(se.slipBonus||0)+(p._turnSlipBonus||0)-(e30('difficult')?1:0));
       const {gain,note}=towPlan46(p,dist,ctx.speed);
       if(!gain){log('<b>'+who+'</b>: slipstream blocked by traffic.');break;}
+      const {car:tow,extended}=towTarget50(p);
       const nextTow=towNext(p);
       const nth=maxSlips>1?` (${slipN} of ${maxSlips})`:'';
       let doIt=false;
       if(p.isAI)doIt=!(boxArmed46(p)&&gain>P40.fork-p.pos.idx&&ctx.speed>P40.inCap)&&aiWantsSlip(p,ctx.speed,ctx.crossed,gain);
       else doIt=await dockShow({step:`Slipstream${nth}`,speed:ctx.speed,
-        msg:(p.pitTurn40?'Back on track · ':note)+`Gain <b>+${gain} ${gain===1?'space':'spaces'}</b>${gain<dist?' (traffic)':''}. Corner speed stays ${ctx.speed}.${nextTow>1?' <b>'+towTitle(nextTow)+' ×'+nextTow+'</b>':''}`,
+        msg:(extended?'<b>Thermal Wake · 2 spaces behind</b> · ':'')+(p.pitTurn40?'Back on track · ':note)+`Gain <b>+${gain} ${gain===1?'space':'spaces'}</b>${gain<dist?' (traffic)':''}. Corner speed stays ${ctx.speed}.${nextTow>1?' <b>'+towTitle(nextTow)+' ×'+nextTow+'</b>':''}`,
         buttons:[{label:`Slipstream +${gain}`,val:true,kind:'primary'},{label:'Skip',val:false}]})===true;
       if(!doIt)break;
       // slipstream crosses lines freely — lap lines and even the chequered flag
-      const tow=occupiedAt(stepForward(p.pos.idx)).find(Boolean)||occupiedAt(p.pos.idx).find(q=>q&&q!==p);
       const res=reactMove46(p,gain,ctx.speed);
       ctx.crossed.push(...res.cornerCrossed);
       const streak=awardTow(p,gain,tow);
       const badge=streak>1?towTitle(streak)+' ×'+streak:'Slipstream';
       toast(`${who}: ${badge} +${gain}${nth}`,'gold');
-      log(`<b>${who}</b> slipstreams +${gain}${nth}.`+(streak>1?' <b>'+badge+'</b>':''));
+      log(`<b>${who}</b> slipstreams +${gain}${nth}${extended?" via Thermal Wake (2 spaces behind)":""}.`+(streak>1?' <b>'+badge+'</b>':''));
       await animMoveCar(p,res,{spd:SPD(),slip:true,tow,streak});
       if(res.crossedFinishFinal){
         ctx.pendingFinish=true;
@@ -7471,7 +7506,7 @@ async function resolveCar(p,adrEligible){
         log(`<b>${who}</b> takes corner @${corner.cornerLineIndex} hot: limit ${limit}${modTxt}, speed ${ctx.speed} → pays <b>${need} Heat</b>${adj.overheat?' incl. +1 Overheat':''}.`,'warn');
         renderDash();
         dockInfo({step:'Corner Check',msg:`Over the limit by <b>${ctx.speed-limit}</b>${adj.overheat?' +1 Overheat token':''} — engine takes the strain.`,speed:ctx.speed});
-        if(INK.cut?.kind==='heat'&&INK.cut.pl===p)await readBeat(p);else await w(850);
+        if(['heat','modS'].includes(INK.cut?.kind)&&INK.cut.pl===p)await readBeat(p);else await w(850);
       }else{
         if(ctx.pendingFinish)log('<b>'+safeText(who)+'</b> · Finish cancelled: unpaid corner Heat.','warn');
         ctx.pendingFinish=false;
@@ -10906,7 +10941,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 47</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 51</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -11401,7 +11436,7 @@ function dressTick(dt){
 }
 
 // The race only waits on major events it owns, never on an animation callback.
-const BEATS=new Set(['crew42','fly42','pressWin','apex','record','double','slip','overtake','spin','heat','finish','lap']);
+const BEATS=new Set(['modW','modM','modS','crew42','fly42','pressWin','apex','record','double','slip','overtake','spin','heat','finish','lap']);
 const BEAT_TIMES={quick:2000,normal:3200,long:4500};
 let beatPace='normal';
 try{const saved=localStorage.getItem('apex-beat');if(Object.hasOwn(BEAT_TIMES,saved))beatPace=saved}catch{}
@@ -11430,7 +11465,7 @@ function beatSettings(grid){
  pace.value=beatPace;
  const row=usaMake('div','beatControls'),pick=usaMake('select'),btn=usaMake('button','act-btn','Preview ▶');
  pick.setAttribute('aria-label','Preview moment');
- for(const [key,name] of Object.entries({overtake:'Overtake',slip:'Slipstream',crew42:'Pit Crew Service',fly42:'Flying Start',apex:'Perfect Apex',...Object.fromEntries(APEX_NAMES.slice(2).map((name,i)=>['apex'+(i+2),'Apex ×'+(i+2)+' · '+name])),pressWin:'Press Corner · Sponsor',record:'Speed record',...Object.fromEntries(SPIN_NAMES.slice(1).map((name,i)=>[i===0?'spin':i===1?'double':'spin'+(i+1),i===1?'Stage 3 · Breakaway':('Spin ×'+(i+1)+' · '+name)])),...Object.fromEntries(TOW_TITLES.slice(2).map((t,i)=>['chain'+(i+2),'Slip ×'+(i+2)+' · '+t])),cool:'Cool Down',heat:'Overheating',lap:'Final lap',finish:'Finish'})){
+ for(const [key,name] of Object.entries({overtake:'Overtake',slip:'Slipstream',crew42:'Pit Crew Service',fly42:'Flying Start',modW:'Thermal Wake',modS:'Heat Sink',modM:'Meltdown',apex:'Perfect Apex',...Object.fromEntries(APEX_NAMES.slice(2).map((name,i)=>['apex'+(i+2),'Apex ×'+(i+2)+' · '+name])),pressWin:'Press Corner · Sponsor',record:'Speed record',...Object.fromEntries(SPIN_NAMES.slice(1).map((name,i)=>[i===0?'spin':i===1?'double':'spin'+(i+1),i===1?'Stage 3 · Breakaway':('Spin ×'+(i+1)+' · '+name)])),...Object.fromEntries(TOW_TITLES.slice(2).map((t,i)=>['chain'+(i+2),'Slip ×'+(i+2)+' · '+t])),cool:'Cool Down',heat:'Overheating',lap:'Final lap',finish:'Finish'})){
   const o=usaMake('option','',name);o.value=key;pick.append(o)
  }
  const driver=usaMake('select');driver.id='previewTeam';driver.setAttribute('aria-label','Preview team');
@@ -12446,7 +12481,7 @@ camTick=function(dt){
 };
 function cutInk(kind,pl,data={}){
  if(!INK.on||!USA.active||TABLE.preview||!pl||UI.turbo||usaMode()==='instant'||!$('#storyFrame')||INK.skipMove)return;
- if(usaMode()==='brief'&&!['crew42','fly42','pressWin','apex','overtake','spin','heat','finish','lap','slip','sector','record','double'].includes(kind))return;
+ if(usaMode()==='brief'&&!['modW','modM','modS','crew42','fly42','pressWin','apex','overtake','spin','heat','finish','lap','slip','sector','record','double'].includes(kind))return;
  const major=BEATS.has(kind);
  if(INK.cut?.major&&!major)return;
  const rival=data.opponent||G.players.find(p=>p.name===data.rival&&p!==pl);
@@ -12469,6 +12504,7 @@ function cutInk(kind,pl,data={}){
  inkDelay(()=>{if(INK.cut===b)inkStop()},life);
 }
 function makePanel(kind,pl,data,time,rival){
+ if(['modW','modM','modS'].includes(kind))return modPanel48(kind[3],pl,data,time);
  if(kind==='crew42'||kind==='fly42')return panel42(kind,pl,data,time);
  const n=teamIndex(pl),[team,,persona,quote]=TEAMS[n];
  const entry={
@@ -12542,6 +12578,7 @@ usaStoryEvent=function(kind,p,d={}){
   return e
  }
  if(kind==='heat'&&d.short)return e;
+ if(kind==='heat'&&d.fromHand){cutInk('modS',p,d);return e}
  if(kind==='heat'&&!d.corner){if(!p.isAI)cutInk('charge',p,d);return e}
  const effect=kind==='corner'&&REDLINE.items.find(x=>x.kind==='corner'&&x.anchor===d.gate);
  if(effect)cutInk('sector',p,{effect});else cutInk(kind,p,d);return e;
@@ -12575,7 +12612,7 @@ animMoveCar=wrapTravel(inkMovement);animSpinOut=wrapTravel(inkSpin);animFinishEx
 const inkStrip=stripAdd;
 stripAdd=function(card,tag){
  const el=inkStrip(card,tag),p=G?.players.find(p=>p.play?.includes(card))||S.cars.get(S.cam.followId)?.player||viewP();
- if(p&&card.mode47)cutInk('card',p,{card,head:card.mode47==='M'?'5':'0',detail:MOD47[card.mode47].name+(card.mode47==='M'?' / Heat removed':' / Slip +2'),index:4});
+
  if(p&&tag==='BOOST')usaEvent('boost',p,{spaces:card.value});
  if(p&&card.type!=='basic'&&card.type!=='heat'&&(card.type==='sponsor'||card.type==='upgrade'||card.type==='stress')){
   cutInk('card',p,{card,head:cardSpeedText(card),detail:[card.name||card.type,...shortEffects(card)].join(' · '),index:['wheel','piston','turbine','cooler','engine','power'].indexOf(redlineCardMachine(card))});
@@ -13499,7 +13536,7 @@ function fit40(p,c,i){
  c.slot40=i;p.pit40.slots[i]=c.id;return c
 }
 function issue40(p){
- const a=p.pit40={rules:47,mods:{},step:0,lap:-1,slots:[null,null,null],stops:[],call:false};
+ const a=p.pit40={rules:49,mods:{},step:0,lap:-1,slots:[null,null,null],stops:[],call:false};
  // Factory cars run people through the same three-slot rules as custom garage builds.
  if(!G.modules.garage){
   p.deck=p.deck.filter(c=>c.type!=='upgrade'&&c.printValue!=='heat');
@@ -13509,11 +13546,11 @@ function issue40(p){
  for(const c of p.deck)if(c.type==='upgrade'&&i<3)fit40(p,c,i++);
 }
 // Japan / Pit Works. Slots contain a Garage card id or one permanent mod.
-// Only charge counts and slot assignments are saved, never a dialog selection.
+// Mods remain installed until the race ends.
 const MOD47={
- W:{name:'Thermal Wake',qty:2,color:'#6ae1ce',code:'00',desc:'Play Heat at speed 0. Each adds +2 to an eligible slipstream. One charge per turn played, even without a tow.'},
- S:{name:'Heat Sink',qty:2,color:'#9acaff',code:'−1',desc:'At a corner, discard 1 Heat from your hand instead of spending 1 from the engine. Once per round.'},
- M:{name:'Meltdown',qty:1,color:'#ffac54',code:'05',desc:'Play 1 Heat at speed 5. It counts for corners. Remove that Heat from the race permanently.'}
+ W:{name:'Thermal Wake',color:'#6ae1ce',code:'00',desc:'Play Heat at speed 0. Catch a tow from up to 2 spaces behind this turn. Each Heat adds +2 movement. Reach does not stack.'},
+ S:{name:'Heat Sink',color:'#9acaff',code:'−1',desc:'At a corner, discard 1 Heat from your hand instead of spending 1 from the engine. Once per round.'},
+ M:{name:'Meltdown',color:'#ffac54',code:'05',desc:'Once per turn, play 1 Heat at speed 5. It counts for corners. Remove that Heat from the race permanently.'}
 };
 function installed40(p){
  const cards=[...p.hand,...p.deck,...p.discard,...p.play];
@@ -13527,30 +13564,31 @@ function available47(p){
 }
 function heatKeys47(p){
  const rack=available47(p);
- return ['W','M'].filter(k=>rack[k]>0)
+ return ['W','M'].filter(k=>rack[k]===true)
 }
 function canSink47(p){
- return available47(p).S>0&&p.pit40.lastSink!==G.round&&p.hand.some(c=>c.type==='heat')
+ return available47(p).S===true&&p.pit40.lastSink!==G.round&&p.hand.some(c=>c.type==='heat')
 }
-function code47(p,key){return MOD47[key].name+' · '+p.pit40.mods[key]+'/'+MOD47[key].qty}
+function code47(p,key){return MOD47[key].name}
 function useLog47(p,key,detail){
  const msg=MOD47[key].name+' · '+detail;
  log('<b>'+safeText(p.name)+'</b> / '+msg,'good');toast(p.name+' / '+msg,key==='M'?'hot':'gold')
 }
 function playHeat47(p,plan){
- let wakes=0;
+ let wakes=0,burned=false;
  for(const c of p.play){
   if(c.type!=='heat')continue;
   const key=plan?.[c.id];
   if(!heatKeys47(p).includes(key))throw Error('Heat selection expired');
   c.mode47=key;
   if(key==='M'){
-   c.value=5;p.pit40.mods.M--;useLog47(p,key,'Speed 5 · Heat removed')
+   if(burned)throw Error('Meltdown can only be used once per turn');
+   burned=true;c.value=5;useLog47(p,key,'Speed 5 · Heat removed')
   }else wakes++;
  }
  if(wakes){
-  p.pit40.mods.W--;p._turnSlipBonus+=2*wakes;
-  useLog47(p,'W','Slipstream +'+2*wakes)
+  p._turnSlipBonus+=2*wakes;
+  useLog47(p,'W','Reach 2 · Slipstream +'+2*wakes)
  }
 }
 async function payCorner47(p,need,reason){
@@ -13558,14 +13596,14 @@ async function payCorner47(p,need,reason){
  if(canSink47(p)&&need>0&&need<=p.engine.length+1){
   const token=RACE_TOKEN;
   use=p.isAI||p.engine.length<need||await dockShow({
-   step:'Heat Sink · '+p.pit40.mods.S+' left',speed:reason.speed,
+   step:'Heat Sink · Once per round',speed:reason.speed,
    msg:'Limit '+reason.limit+' · Cost '+need+' Heat. Pay 1 from hand and '+(need-1)+' from the engine?',
    buttons:[{label:'Use Heat Sink',val:'hand',kind:'primary'},{label:'Engine only',val:'engine'}]
   })==='hand';
   if(!raceLive(token))throw BEAT_CANCEL;
   if(use){
    const i=p.hand.findIndex(c=>c.type==='heat');
-   p.discard.push(...p.hand.splice(i,1));p.pit40.mods.S--;p.pit40.lastSink=G.round;
+   p.discard.push(...p.hand.splice(i,1));p.pit40.lastSink=G.round;
    useLog47(p,'S','1 Heat from hand');if(!p.isAI)renderHand()
   }
  }
@@ -13599,7 +13637,7 @@ function tile47(key,title,tag=''){
  b.style.setProperty('--accent',m.color);
  const details=usaMake('span');
  details.append(usaMake('strong','',title),usaMake('span','',m.desc));
- b.append(usaMake('i','',m.code),details,usaMake('b','',tag||'×'+m.qty));
+ b.append(usaMake('i','',m.code),details,usaMake('b','',tag||'∞'));
  return b
 }
 function crewPlan47(p,limit){
@@ -13635,7 +13673,7 @@ async function service41(p){
   for(const pile of [p.hand,p.deck,p.discard]){
    const at=pile.indexOf(old[i]);if(at>=0)pile.splice(at,1)
   }
-  a.slots[i]='sys:'+k;a.mods[k]=MOD47[k].qty;stop.parts.push(MOD47[k].name)
+  a.slots[i]='sys:'+k;a.mods[k]=true;stop.parts.push(MOD47[k].name)
  }
  a.serviced=true;
  crew.summary='Pit Crew Service · '+crew.heat+' Heat to engine / '+crew.stress+' Stress discarded'+(pairs.length?' / '+stop.parts.join(' + '):'');
@@ -13654,7 +13692,13 @@ function title41(step){
 function pitGoal41(p){
  const a=p.pit40;
  if(!a.step)return Math.min(P40.inCap,P40.fork-p.pos.idx+P40.box);
- return (a.step<P40.box&&!a.serviced?P40.box:P40.end)-a.step
+ if(a.step<P40.box&&!a.serviced)return P40.box-a.step;
+ const distance=P40.end-a.step;
+ if(!p.isAI||distance>P40.outCap)return distance;
+ // Use safe surplus movement without targeting an overspeed exit.
+ const {corner,dist}=nextCornerFrom(P40.merge);
+ const limit=corner.speedLimit+(cornerAdjustments(corner.cornerLineIndex).limitMod||0)+2;
+ return Math.min(P40.outCap,Math.max(distance+dist-1,limit))
 }
 function estimate40(p){
  const a=p?.pit40;
@@ -13688,7 +13732,7 @@ function estimate40(p){
  else if(aim&&!aim.to)label='Pit full · Call held';
  else if(aim&&aim.to===a.step)label='Hold · No open space ahead';
  else if(aim&&aim.to<P40.end)label=(aim.to<Math.min(P40.end,k)?'Traffic → ':'')+'Pit'+' '+aim.to+' · '+(a.serviced?(P40.end-aim.to)+' to exit':title41(aim.to));
- else if(k>=P40.end)label='Exit '+low+' · '+(!findBestSpot(P40.merge)?'Merge blocked':low>6?'+2 Stress!':'Flying Start +2');
+ else if(aim?.to===P40.end)label=(aim.carry<k-P40.end?'Traffic · ':'')+'Grid '+(aim.placed.idx+1)+' · '+(low>P40.outCap?'+2 Stress!':'Flying Start +2');
  else label='Pit '+k+' · '+(a.serviced?(P40.end-k)+' to exit':allowance41(k)+' mod'+(allowance41(k)===1?'':'s'));
  msg.textContent=label;
  msg.style.color=label.includes('!')||label.includes('Risk:')?'#ffab62':'';
@@ -13704,8 +13748,11 @@ function pitIdx45(k){return P40.fork+Math.floor(k*(P40.merge-P40.fork)/P40.end)}
 function landing43(p,target){
  const from=p.pit40.step;
  if(target>=P40.end){
-  const merge=findBestSpot(P40.merge);
-  if(merge)return {to:P40.end,placed:merge}
+  // The merge costs one step like any other grid. Only the landing needs a free lane.
+  for(let carry=Math.floor(target-P40.end);carry>=0;carry--){
+   const placed=findBestSpot((P40.merge+carry)%N());
+   if(placed)return {to:P40.end,placed,carry}
+  }
  }
  for(let to=Math.min(P40.end-1,target);to>from;to--){
   if(!occupant43(to,p))return {to,placed:{idx:pitIdx45(to),lane:0}}
@@ -13727,8 +13774,8 @@ function towPlan46(p,dist,speed){
     const gain=towSpace(p,dist);
     return {gain,note:gain>approach?'Miss entry · ':''}
    }
-   const {to}=landing43(p,dist-approach);
-   if(to)return {gain:approach+to,note:to===P40.end?'Merge · ':'Pit '+to+' · '};
+   const {to,carry=0}=landing43(p,dist-approach);
+   if(to)return {gain:approach+to+carry,note:to===P40.end?'Merge · ':'Pit '+to+' · '};
    return {gain:towSpace(p,approach),note:'Pit full · '}
   }
  }
@@ -13746,7 +13793,7 @@ function split40(p,speed,steps=speed){
    return
   }
  }
- const target=from+steps-approach,{to,placed}=landing43(p,target);
+ const target=from+steps-approach,{to,placed,carry=0}=landing43(p,target);
  if(!from){
   if(!to){
    a.queue43=(a.queue43||0)+1;
@@ -13759,24 +13806,34 @@ function split40(p,speed,steps=speed){
 
   a.stops.push({lap:p.lap+1,entry:G.round,entrySpeed:speed,parts:[],stress:0})
  }
- const stop=a.stops.at(-1),exit=to===P40.end,blocked=to<Math.min(P40.end,target),penalty=exit&&speed>P40.outCap;
+ const stop=a.stops.at(-1),exit=to===P40.end,blocked=to+carry<target,penalty=exit&&speed>P40.outCap;
  if(blocked)stop.delays43=(stop.delays43||0)+1;
  if(exit){
   stop.exit=G.round;stop.exitSpeed=speed;stop.fly42=penalty?0:2;
-  stop.gate43=nextCornerFrom(placed.idx).corner.cornerLineIndex;
+  stop.carry=carry;
+  stop.gate43=nextCornerFrom(P40.merge).corner.cornerLineIndex;
   if(penalty){
    addStressToHand(p,2);stop.stress=2;
    toast(p.name+' · Pit exit / +2 Stress','hot')
   }
  }
  const grant=!exit&&!a.serviced&&to>from?allowance41(to):0;
- const detail=exit?'Exit at '+speed+(penalty?' · +2 Stress in hand':' · Corner limit +'+stop.fly42+' ready'):
+ const detail=exit?'Exit '+speed+' → grid '+(placed.idx+1)+(blocked?' · Traffic':'')+(penalty?' · +2 Stress in hand':' · Corner limit +'+stop.fly42+' ready'):
   (blocked?'Traffic · ':'')+'Pit'+' '+to+(grant?' · '+title41(to)+' · Up to '+grant+' free':' · '+(P40.end-to)+' to exit');
  log('<b>'+safeText(p.name)+'</b> · '+detail,penalty||blocked?'warn':'good');
  const res={cornerCrossed:[],crossedFinishFinal:false,fromIdx:p.pos.idx,fromLane:p.pos.lane,rawSteps:approach+to-from,placed,
-  pit:{from,to,approach,waiting:blocked&&to===from,service:!!grant,exit,detail}};
+  pit:{from,to,approach,carry,waiting:blocked&&to===from,service:!!grant,exit,detail}};
  a.step=exit?0:to;a.offer=grant;
- p.pos={...placed};p.pitTurn40=true;
+ p.pitTurn40=true;
+ if(exit&&carry){
+  // Start at the merge so normal gate, lap, replay and finish checks see only the road leg.
+  p.pos={idx:P40.merge,lane:placed.lane};
+  const road=moveSteps(p,carry);
+  res.rawSteps+=road.rawSteps;
+  res.cornerCrossed=road.cornerCrossed;
+  res.crossedFinishFinal=road.crossedFinishFinal;
+  res.placed=road.placed
+ }else p.pos={...placed};
  return res
 }
 
@@ -13833,7 +13890,8 @@ function upgradeSave41(){
  delete G.market40;
  for(const p of G.players){
   const a=p.pit40;if(!a)continue;
-  a.mods??={};
+  // Convert all installed legacy mods, including spent ones.
+  a.mods=Object.fromEntries(Object.keys(a.mods||{}).filter(k=>Object.hasOwn(MOD47,k)).map(k=>[k,true]));
   if(a.rules>=47)continue;
   const last=a.stops.at(-1);
   if(last?.fly42&&!last.used42&&last.lap===p.lap+1)last.fly42=2;
@@ -13844,7 +13902,7 @@ function upgradeSave41(){
   delete a.wear;delete a.burns
  }
  const old=G.players.filter(p=>p.pit40&&p.pit40.rules<45);
- for(const p of G.players)if(p.pit40)p.pit40.rules=47;
+ for(const p of G.players)if(p.pit40)p.pit40.rules=49;
  if(!old.length)return;
  // Older builds allowed piles. Preserve service history, move excess cars
  // to the closest unused bay (behind first), without issuing new service.
@@ -13980,7 +14038,7 @@ function lens40(r){
 async function travel40(pl,res){
  const a=res.pit,r=S.cars.get(pl.id),gen=USA.generation;
  if(!a.from)log('<b>'+safeText(pl.name)+'</b> · BOX / lap '+(pl.lap+1)+' · limit 6');
- if(a.exit)log('<b>'+safeText(pl.name)+'</b> merged at grid '+(P40.merge+1)+'.');
+ if(a.carry)log('<b>'+safeText(pl.name)+'</b> · Carried '+a.carry+' past grid '+(P40.merge+1)+' to grid '+(res.placed.idx+1)+'.');
  const label=a.service?'Service bay':a.waiting||!res.rawSteps?'Hold position':a.exit?'Back on track':a.to<P40.box?'Pit entry':'Pit exit';
  dockInfo({step:pl.name+' / '+label,msg:a.detail||(a.waiting?'Traffic ahead. Hold for a clear space.':a.exit?'Grid '+(P40.merge+1)+' · Check for a slipstream.':'Limit 6 · '+(a.to<P40.box?(P40.box-a.to)+' to service':(P40.end-a.to)+' to merge'))});
  INK.lastSpeed.set(pl.id,res.rawSteps);USA.progress.set(pl.id,pl.lap*60+pl.pos.idx);
@@ -13994,6 +14052,9 @@ async function travel40(pl,res){
    let u=easeInOut(k)*res.rawSteps;
    if(u<a.approach){
     r.move40=poseAt(from+u/60,l*(1-ramp25(0,a.approach,u)));
+   }else if(a.exit&&a.from+u-a.approach>P40.end){
+    const road=a.from+u-a.approach-P40.end;
+    r.move40=poseAt((P40.merge+.5+road)/N(),end)
    }else{
     const step=a.from+u-a.approach,v=branch40(step);
     // Draw a brief pass around parked cars. Only the centre line can be occupied.
@@ -14022,7 +14083,7 @@ function pitOrder40(p){
  if(fly){button.textContent='Flying Start +'+fly;button.classList.add('armed')}
  button.setAttribute('aria-label',button.textContent+' · Open pit strategy');
  $('#dockStep').textContent=p.name+' / '+(a.step?'Pit '+a.step+' · Exit ≤6':a.call?'Box this lap':'Shift & play');
- $('#dockMsg').style.color='';$('#dockMsg').textContent=a.step?'Match your cards to your gear.':canBox40(p)?(a.call?'Box confirmed. Tap to cancel.':'Choose Pit plan to divert, or race on.'):fly?'Corner limits +'+fly+' this lap. Next: '+Math.max(0,nextCornerFrom(p.pos.idx).corner.speedLimit+cornerAdjustments(nextCornerFrom(p.pos.idx).corner.cornerLineIndex).limitMod+fly)+'.':'Tap for pit strategy and mod charges.';
+ $('#dockMsg').style.color='';$('#dockMsg').textContent=a.step?'Match your cards to your gear.':canBox40(p)?(a.call?'Box confirmed. Tap to cancel.':'Choose Pit plan to divert, or race on.'):fly?'Corner limits +'+fly+' this lap. Next: '+Math.max(0,nextCornerFrom(p.pos.idx).corner.speedLimit+cornerAdjustments(nextCornerFrom(p.pos.idx).corner.cornerLineIndex).limitMod+fly)+'.':'Tap for pit strategy and installed mods.';
  };
  button.onclick=()=>brief40(p,()=>{label();refreshPlanConfirm()});
  $('#dockBtns').prepend(button);label()
@@ -14074,7 +14135,7 @@ function garage41(p,limit){
   body.append(crew,usaMake('div','note40','Choose how many to move from hand. Keep Heat to power your mods.'));
   if(max)body.append(usaMake('h3','','Replace an upgrade  /  up to '+max),tray,note);
   else body.append(usaMake('h3','','All mods installed'));
-  body.append(mods,usaMake('p','',a.step<5?'Skip to try for Pit 5 on your next move. Confirming uses this visit’s service.':'One service per visit. Charges last for this race and cannot be refilled.'));
+  body.append(mods,usaMake('p','',a.step<5?'Skip to try for Pit 5 on your next move. Confirming uses this visit’s service.':'One service per visit. Fitted mods are reusable for the rest of the race.'));
   function summary(){
    brief.textContent=amounts.heat+' Heat   /   '+amounts.stress+' Stress   /   '+picks.size+' new mods';
    ok.disabled=!picks.size&&!amounts.heat&&!amounts.stress;
@@ -14092,7 +14153,7 @@ function garage41(p,limit){
    });
    for(const key of Object.keys(MOD47)){
     const fitted=key in a.mods,sel=[...picks].find(([,k])=>key===k);
-    const b=tile47(key,fitted?code47(p,key):MOD47[key].name,sel?'✓':fitted?'IN':'×'+MOD47[key].qty);
+    const b=tile47(key,fitted?code47(p,key):MOD47[key].name,sel?'✓':fitted?'IN':'∞');
     b.setAttribute('aria-pressed',String(!!sel));
     b.disabled=fitted||(!sel&&picks.size>=max&&!picks.has(slot));
     b.onclick=()=>{
@@ -14120,7 +14181,7 @@ function guide47(body,p){
    tray.append(usaMake('span','',k?code47(p,k):c?cardName(c)+' '+cardSpeedText(c):'Open slot'))
   });body.append(tray)
  }
- body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids 19–35. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>One service per visit.</b> Pit 5: up to 3 mods and any amount of Heat and Stress. Pit 4 or 6: up to 2 of each. Elsewhere: 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Faster exits give 2 Stress instead. Rejoin on grid 44, losing excess movement. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Each mod permanently replaces one upgrade for this race. No duplicates or recharges. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
+ body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids 19–35. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>One service per visit.</b> Pit 5: up to 3 mods and any amount of Heat and Stress. Pit 4 or 6: up to 2 of each. Elsewhere: 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid 44. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Each mod permanently replaces one upgrade for this race. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
  for(const key of Object.keys(MOD47)){
   const b=tile47(key,a&&key in a.mods?code47(p,key):MOD47[key].name);
   const info=usaMake('div',b.className);info.style.cssText=b.style.cssText;info.append(...b.childNodes);body.append(info)
@@ -14171,6 +14232,53 @@ function panel42(kind,pl,d,time){
  el.querySelector('span').textContent=pl.name;
  el.querySelector('small').textContent=(fly?'Corner  +'+b:'Box   0'+step)+'   //   '+label;
  el.querySelector('em').textContent=result;
+ return el
+}
+
+// System Mod beats observe committed play and payment.
+async function showHeat48(p){
+ const wake=p.play.filter(c=>c.mode47==='W').length,burn=p.play.some(c=>c.mode47==='M');
+ for(const key of [wake&&'W',burn&&'M']){
+  if(!key)continue;
+  const kind='mod'+key;
+  cutInk(kind,p,{bonus:wake*2});
+  if(INK.cut?.kind===kind&&INK.cut.pl===p){
+   cue24(key==='W'?'slip':'boost');
+   await readBeat(p);
+  }
+ }
+}
+function modPanel48(key,p,d,time){
+ const mod=MOD47[key],el=usaMake('div','jpn42 mod48');
+ const flare={W:'#00665f',S:'#214c91',M:'#c23618'}[key];
+ el.style.setProperty('--life',time+'ms');el.style.setProperty('--hi',mod.color);el.style.setProperty('--flare',flare);
+ const dial=(count,path)=>Array.from({length:count},(_,i)=>'<g transform="rotate('+i*360/count+')">'+path+'</g>').join('');
+ const ticks=dial(24,'<path d="M-2 -93L2 -102H5L3 -93Z" fill="currentColor"/>');
+ let art,desc;
+ if(key==='W'){
+  desc='Speed 0   /   Reach 2   /   Slip +'+(d.bonus||2);
+  art='<g transform="rotate(-28)"><path d="M-115 0L-63 -41V-26L-23 -55V-39L23 -65V-34L90 -46L118 0L90 46L23 34V65L-23 39V55L-63 26V41Z" fill="var(--flare)"/>'+
+   '<g class="stream48" stroke="currentColor" stroke-width="4" fill="none"><path d="M108 -7C51 -90 -1 -20 -123 -38M108 7C51 90 -1 20 -123 38M85 -29Q44 -66 -107 -56M85 29Q44 66 -107 56M86 0H-136"/></g>'+
+   '<g class="draft48" fill="var(--paper)" stroke="#191819" stroke-width="3"><path d="M-112 13L-44 6V-6L-112 -13L-37 -15V15Z" fill="currentColor"/><path d="M-55 -26H-31L-6 -19L35 -21L69 -12L72 0L69 12L35 21L-6 19L-31 26H-55Z"/>'+
+   '<path d="M-45 -8L67 -6V6L-45 8Z" fill="currentColor" stroke="none"/><path fill="#191819" d="M-31 -10L2 -15L24 -11L34 0L24 11L2 15L-31 10Z"/><path d="M5 -11L19 -8L29 0L19 8L5 11Z" fill="currentColor"/><path d="M-51 -30V30M-42 -12V12M-35 -11V11" stroke-width="6"/><path d="M77 -19L94 0L77 19M92 -19L109 0L92 19" stroke="currentColor" stroke-width="7" fill="none"/></g></g>';
+ }else if(key==='S'){
+  desc='1 Heat from hand   /   '+Math.max(0,(d.heat??1)-1)+' from engine';
+  art='<g transform="rotate(-10)"><path fill="var(--flare)" stroke="currentColor" stroke-width="5" d="M-83 -60H73L86 -47V64H-71L-83 52Z"/>'+
+   Array.from({length:15},(_,i)=>'<path stroke="#141516" stroke-width="6" d="M'+(-76+i*11)+' -51v106"/>').join('')+
+   '<circle r="64" fill="#171a23" stroke="var(--paper)" stroke-width="4"/><g class="rotor48">'+dial(7,'<path d="M-11 -9Q-42 -35 -17 -54Q-1 -62 14 -54Q-6 -44 6 -14Z" fill="currentColor" stroke="#191819" stroke-width="2"/><path d="M-18 -30Q-19 -48 5 -54L-12 -44Z" fill="white"/>')+
+   '</g><circle r="20" fill="var(--flare)" stroke="var(--paper)" stroke-width="3"/>'+dial(6,'<path d="M0 0V-15M-4 -11L0 -7L4 -11" stroke="white" stroke-width="2" fill="none"/>')+
+   '<g class="quench48" fill="none" stroke="currentColor" stroke-width="6"><path d="M-76 -33q15 -15 5 -28t5 -29M-52 -40q15 -15 5 -28t5 -29M69 -27q15 -15 5 -28t5 -29"/></g></g>';
+ }else{
+  desc='Speed 5   /   1 Heat removed for the race';
+  art='<g class="spark48">'+dial(11,'<path d="M-4 -81L8 -122L5 -81Z" fill="#ffb442"/>')+'</g>'+
+   '<g transform="rotate(-23)"><g class="blast48"><path fill="#ed4321" d="M14 -44L-94 -68L-57 -35L-127 -32L-96 -13L-139 6L-56 19L-92 44L-38 38L-56 62L15 42Z"/><path fill="#ffbf38" d="M20 -30L-74 -43L-40 -18L-122 0L-31 9L-58 30L21 36Z"/><path fill="var(--paper)" d="M10 -22L-85 0L10 20Z"/></g>'+
+   '<g class="nozzle48" stroke="#171517" stroke-width="4"><path d="M-13 -43L27 -56L83 -34V33L27 56L-13 43Z" fill="var(--paper)"/><path d="M-10 4L86 -7V33L24 55L-10 45Z" fill="#a45c39"/><path d="M32 -51Q68 0 32 51M43 -48Q79 0 43 48M54 -44Q90 0 54 44M65 -40Q101 0 65 40" stroke-width="6" fill="none"/><ellipse cx="-9" rx="30" ry="45" fill="#1f191a"/><ellipse cx="-11" rx="20" ry="34" fill="#fb441d" stroke="#ffa542"/><ellipse cx="-13" rx="12" ry="25" fill="#fff6b9" stroke="none"/></g></g>';
+ }
+ el.innerHTML='<div class="burst"></div><div class="crewID42">'+portrait(teamIndex(p))+'<span></span></div>'+
+ '<svg aria-hidden="true" class="impact42" viewBox="-120 -120 240 240"><circle r="97" fill="#171716" stroke="var(--paper)" stroke-width="3"/>'+ticks+art+'</svg>'+
+ '<div class="ribbon42"><small>System Mod   //   '+({W:'Aero',S:'Cooling',M:'Power'})[key]+'</small><strong>'+mod.name+'</strong><em></em></div>';
+ el.querySelector('.crewID42 span').textContent=p.name;
+ el.querySelector('em').textContent=desc;
  return el
 }
 
