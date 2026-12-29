@@ -2397,16 +2397,28 @@ body:has(#gl[data-cut=double]) :is(#viewTools,#freeMove){visibility:hidden}
 #setupOverlay .groups57 button:focus-visible{outline:3px solid #008575;outline-offset:2px}
 
 .pit40 .costa58{border-left:5px solid #b12e1f;padding:8px 12px;background:#f7ca72;color:#211912}
-.apex.pits40 #setupOverlay #trackGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.apex.pits40 #setupOverlay .track-opt{min-height:0;padding:8px 2px;min-width:0}
-.apex.pits40 #setupOverlay .track-opt .tn{font-size:clamp(14px,3.7vw,17px);padding:0 1px;line-height:1.1}
-.apex.pits40 #setupOverlay .track-opt .tm{font-size:11px;padding:5px 0 0;letter-spacing:0}
+.apex.pits40 #setupOverlay #trackGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.apex.pits40 #setupOverlay .track-opt{min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;padding:0 0 6px}
+.apex.pits40 #setupOverlay .track-opt canvas{grid-column:1/-1;background:#202323}
+.apex.pits40 #setupOverlay .track-opt.sel canvas{background:#cf3526}
+.apex.pits40 #setupOverlay .track-opt .tn{padding:0 0 0 6px}
+.apex.pits40 #setupOverlay .track-opt .tm{padding:0 6px 0 2px;color:#493324;font-weight:700}
+.apex.pits40 #setupOverlay .track-opt.sel .tm{color:#fff4db}
+.apex.pits40 #setupOverlay .grid3>.panel:first-child .p-lbl{display:none}
+@media(max-width:760px) and (min-height:501px){
+ body.apex.pits40.in-setup[data-setup-step="0"]{--pitPreview:clamp(102px,calc(var(--uh) - 688px),176px)}
+ body.apex.pits40.in-setup[data-setup-step="0"] #gl{height:var(--pitPreview)}
+ body.apex.pits40.in-setup[data-setup-step="0"] .wizard-preview-space{height:calc(var(--pitPreview) + 14px)}
+ body.apex.pits40.in-setup[data-setup-step="0"] #viewTools{top:calc(98px + var(--pitPreview))}
+}
+.apex.pits40 #setupOverlay .track-opt .tm{font-size:12px;letter-spacing:.15px}
+.apex.pits40 #setupOverlay .track-opt canvas{max-height:clamp(68px,11dvh,116px);object-fit:contain;margin-bottom:6px}
 @media(max-width:760px){
  .apex.pits40 #setupOverlay .wizard-active .p-lbl{margin-bottom:4px;font-size:23px}
  .apex.pits40 #setupOverlay #lapWrap56{margin-bottom:7px;padding-bottom:4px}
  .apex.pits40 #setupOverlay .groups57{margin:0 0 7px}
  .apex.pits40 #setupOverlay #guide40{margin:0 0 8px;min-height:44px;padding:8px 12px}
- .apex.pits40 #setupOverlay .track-opt canvas{max-height:clamp(54px,10dvh,106px);object-fit:contain;margin-bottom:5px}
+ .apex.pits40 #setupOverlay .track-opt canvas{max-height:clamp(50px,8.2dvh,94px);object-fit:contain;margin-bottom:5px}
  .apex.pits40 #setupOverlay #trackGrid{margin-bottom:8px}
 }
 #setupOverlay #lapWrap56{margin:0 0 14px;padding:0 0 10px;border-bottom:2px solid #231e19}
@@ -8188,7 +8200,7 @@ function renderSetup(){
     if(t.pit40){
      b.classList.add('japan40');
      b.querySelector('.tn').textContent=t.name.split(':')[0];
-     b.querySelector('.tm').textContent=t.spacesCount+' spaces';
+     b.querySelector('.tm').textContent='Pit '+(lane57(t.id).fork+1)+' → '+(lane57(t.id).merge+1);
     }
     grid.appendChild(b);
     drawTrackPreview(b.querySelector('canvas'),t,SETUP.trackId===t.id);
@@ -8292,7 +8304,7 @@ function syncCounts56(){
  const track=TRACKS.find(t=>t.id===SETUP.trackId)||TRACKS[0];
  $('#lapDefault56').textContent='Default · '+laps56(track.lapsRequired);
  const selected=$('#trackGrid .track-opt.sel .tm');
- if(selected)selected.textContent=track.pit40?laps56(SETUP.laps)+' / System Mods':track.spacesCount+' spaces · '+laps56(SETUP.laps)+(track.custom?' · custom':'');
+ if(selected)selected.textContent=track.pit40?'Pit '+(lane57(track.id).fork+1)+' → '+(lane57(track.id).merge+1):track.spacesCount+' spaces · '+laps56(SETUP.laps)+(track.custom?' · custom':'');
 }
 function seasonNotes56(){
  const m=SETUP.modules,n=m.races,lap=SETUP.laps,first=def30(m.event30);
@@ -9069,6 +9081,27 @@ function yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},works){
   }
   const g=unit(cfg.box);
   landmarks.paddock=pos(cfg.box);
+  if(track.id==='france_pit'){
+   // Les Vignes: a limestone winery converted into a racing workshop.
+   const blue=new THREE.MeshStandardMaterial({color:0x214785,roughness:.66});
+   for(let i=0;i<3;i++){
+    const x=(i-1)*6.22,m=[mat.red,mat.white,blue][i];
+    box(6.24,.22,2.42,m,x,3.67,4.57,g).rotation.x=-.2;
+    box(6.24,.43,.11,m,x,3.27,3.4,g);
+    box(6.24,.13,.62,m,x,6.25,10.36,g)
+   }
+   for(const side of [-1,1]){
+    const x=side*11.7,z=8.1;
+    mesh(new THREE.CylinderGeometry(1.88,2.17,6.7,12),mat.stone,x,3.29,z,g);
+    mesh(new THREE.CylinderGeometry(2.17,2.2,.5,12),mat.cream,x,6.55,z,g);
+    mesh(new THREE.ConeGeometry(2.55,4.25,12),blue,x,8.84,z,g);
+    mesh(new THREE.SphereGeometry(.32,8,6),mat.amber,x,11,z,g);
+    for(let k=0;k<8;k++){
+     const a=k*Math.PI/4;
+     box(.65,1.45,.17,mat.ink,x+1.99*Math.sin(a),5,z+1.99*Math.cos(a),g).rotation.y=a
+    }
+   }
+  }
   if(track.id==='italy_pit'){
    const green=new THREE.MeshStandardMaterial({color:0x12805a});
    for(let i=0;i<3;i++){
@@ -9455,7 +9488,7 @@ function buildGlobalWorld(track){
  const nearest=(x,z)=>{let d=Infinity;for(const q of course){const a=x-q.x,b=z-q.z;d=Math.min(d,a*a+b*b);}return Math.sqrt(d);};
  const elevation=u=>typeof roadHeightAt==='function'?roadHeightAt(u):0;
  const zones=[],reserved=[],animated=[],occluders=[],landmarks={},namedCorners=[];
- if(track.pit40){const p=S.line40.getPointAt(lane57(track.id).box/lane57(track.id).end);reserved.push(track.id==='italy_pit'?{x:p.x+7,z:p.z-2,r:17}:{x:p.x,z:p.z-6,r:15})}
+ if(track.pit40){const p=S.line40.getPointAt(lane57(track.id).box/lane57(track.id).end);reserved.push(track.id==='france_pit'?{x:p.x+8,z:p.z,r:16}:track.id==='italy_pit'?{x:p.x+7,z:p.z-2,r:17}:{x:p.x,z:p.z-6,r:15})}
  function site(nx,nz,r){const wanted=new V((nx-.5)*W,0,(nz-.5)*H);let best=null,score=Infinity;
   for(let i=0;i<550;i++){const x=i===0?wanted.x:(rand()-.5)*(W+13),z=i===0?wanted.z:(rand()-.5)*(H+10);if(nearest(x,z)<R+r+1.5||reserved.some(q=>Math.hypot(x-q.x,z-q.z)<r+q.r+1))continue;const s=Math.hypot(x-wanted.x,z-wanted.z);if(s<score){score=s;best={x,z,r};}}
   if(!best)return null;reserved.push(best);return best;
@@ -9463,7 +9496,7 @@ function buildGlobalWorld(track){
  const clear=(x,z,r=1)=>nearest(x,z)>R+r+1.1&&!reserved.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+r);
  function waterSite(nx,nz,rx,rz){const p=site(nx,nz,Math.max(rx,rz)+2);if(p){p.rx=rx;p.rz=rz;zones.push(p);}return p;}
  if(track.id==='deutschland')waterSite(.40,.70,11,7);
- if(track.id==='france')waterSite(.60,.63,16,12);
+ if((track.id==='france'||track.id==='france_pit'))waterSite(.60,.63,16,12);
  if(track.id==='gb')waterSite(.68,.25,10,6);
  if(track.id==='board_scotland')waterSite(.54,.43,19,12);
  if(track.id==='board_netherlands'){waterSite(.27,.57,13,9);waterSite(.69,.45,12,7);}
@@ -9557,7 +9590,7 @@ function buildGlobalWorld(track){
  }else if(track.id==='deutschland'){
   landmark(.38,.30,15,g=>{house(g,0,0,16,8,6,'castle');for(const x of[-7,7]){house(g,x,0,5,5,11,'castle');mesh(new THREE.ConeGeometry(4,7,4),mat.roof,x,15,0,g).rotation.y=.785;}flag(g,7,18,0);arches(g,4,3.7,4,3)},'diner');
   landmark(.51,.60,11,g=>{house(g,-4,0,7,6,4,'cottage');house(g,4,1,6,6,5,'cottage');tower(g,0,-4,9)},'waterTower');
- }else if(track.id==='france'){
+ }else if((track.id==='france'||track.id==='france_pit')){
   landmark(.43,.40,16,g=>{house(g,0,0,17,10,7);for(const x of[-9,9]){const wing=house(g,x,0,5.5,6,10,'castle');}arches(g,4,3.6,4,2.6);flag(g,0,11,-2);},'diner');
   landmark(.73,.40,12,g=>{for(let row=0;row<6;row++)for(let j=0;j<8;j++){box(.14,1,.14,mat.wood,-9+j*2.5,.5,-6+row*2.4,g);const vine=orb(.6,row%2?mat.leaf:mat.leaf2,-9+j*2.5,.9,-6+row*2.4,g);vine.scale.set(1.5,.6,.6);}box(23,.1,.3,mat.cream,0,.08,-8,g);},'waterTower');
   for(let i=0;i<8;i++)ridge(-.10+i*.17,1.15,16,8+rand()*6);
@@ -9609,7 +9642,7 @@ function buildGlobalWorld(track){
  for(let i=0;i<100;i++){const x=(rand()-.5)*(W+55),z=(rand()-.5)*(H+55);if(clear(x,z,.9))rock(x,z,.45+rand()*(track.id==='board_scotland'?2:1));}
  // Braking furniture adds scale without hiding cells.
  for(let ci=0;ci<track.corners.length;ci++){const u=track.corners[ci].cornerLineIndex/track.spacesCount;for(let k=1;k<6;k++){const uu=u-k*.003,p=S.curve.getPointAt(uu),t=S.curve.getTangentAt(uu),n=new V(-t.z,0,t.x);p.addScaledVector(n,R+1.3);if(nearest(p.x,p.z)<R+.3)continue;const o=box(.9,.5,.5,k%2?mat.cream:mat.accent,p.x,elevation(uu)+.26,p.z);o.rotation.y=Math.atan2(-t.z,t.x);}}
- if(track.pit40)yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},track.id==='italy_pit'?'COSTA ROSSA':'SAKURA');
+ if(track.pit40)yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},track.id==='france_pit'?'LES VIGNES':track.id==='italy_pit'?'COSTA ROSSA':'SAKURA');
  // Retain animated props and the Japan occlusion road; merge all other static
  // meshes by material + software paint layer for modest desktop/mobile cost.
  if(PHONE&&!TABLE.fallback){pack34(root)}else{
@@ -11227,7 +11260,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 58</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 59</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -13802,14 +13835,16 @@ if(PHONE){
 const japanLane57={open:18,id:'japan_pit',laps:2,fork:34,merge:43,box:5,end:10,inCap:6,outCap:6};
 const usaLane57={id:'usa_pit',open:12,laps:2,fork:18,merge:25,box:5,end:10,inCap:6,outCap:6};
 const italyLane58={id:'italy_pit',open:4,laps:2,fork:15,merge:18,box:5,end:10,inCap:6,outCap:6};
-const pitLanes57={italy_pit:italyLane58,usa_pit:usaLane57,japan_pit:japanLane57};
+const franceLane59={id:'france_pit',open:22,laps:2,fork:30,merge:37,box:5,end:10,inCap:6,outCap:6};
+const pitLanes57={france_pit:franceLane59,italy_pit:italyLane58,usa_pit:usaLane57,japan_pit:japanLane57};
 function lane57(id){return pitLanes57[id]||japanLane57}
 function raceLane57(){return lane57(G?.track?.id)}
-for(const base of ['italy','usa','japan']){
+for(const base of ['france','italy','usa','japan']){
  const t=TRACKS.find(t=>t.id===base),id=base+'_pit';
  TRACKS.push({...t,id,name:t.name+': Pit Stops',official:false,pit40:true,lapsRequired:lane57(id).laps});
  SKY31[id]=SKY31[base];climates[id]=climates[base];
 }
+GLOBAL_WORLD_STYLES.france_pit={...GLOBAL_WORLD_STYLES.france,subtitle:'Val de Loire  /  Les Vignes'};
 GLOBAL_WORLD_STYLES.italy_pit={...GLOBAL_WORLD_STYLES.italy,subtitle:'Costa Rossa  /  Officina del Porto'};
 GLOBAL_WORLD_STYLES.japan_pit={...GLOBAL_WORLD_STYLES.japan,subtitle:'Sakura Works  /  Infield service loop'};
 function spec40(p){
@@ -14085,6 +14120,13 @@ function estimate40(p){
    label='Grid '+(aim.placed.idx+1)+' · '+(low>6?'+2 Stress!':'Flying +2')+' · Hairpin '+limit
   }
  }
+ if(G.track.id==='france_pit'){
+  if(a.step===5&&!cards.length)label='5 to merge · 6 to Turn 4 line';
+  if(aim?.carry>0&&aim.placed.idx>=39){
+   const limit=Math.max(0,3+(cornerAdjustments(39).limitMod||0)+(low<=6?2:0));
+   label='Grid '+(aim.placed.idx+1)+' · '+(low>6?'+2 Stress!':'Flying +2')+' · T4 limit '+limit
+  }
+ }
  msg.textContent=label;
  msg.style.color=label.includes('!')||label.includes('Risk:')?'#ffab62':'';
  const box=$('#pitGrid44 .aim41');
@@ -14174,8 +14216,8 @@ function split40(p,speed,steps=speed){
  log('<b>'+safeText(p.name)+'</b> · '+detail,penalty||blocked?'warn':'good');
  const res={cornerCrossed:[],crossedFinishFinal:false,fromIdx:p.pos.idx,fromLane:p.pos.lane,rawSteps:approach+to-from,placed,
   pit:{from,to,approach,carry,waiting:blocked&&to===from,service:!!grant,exit,detail}};
- // Entering by way of the first bend still owes the normal corner check.
- if(!from&&G.track.id==='italy_pit')for(const c of G.track.corners){
+ // Entering by way of an approach bend still owes the normal corner check.
+ if(!from&&['italy_pit','france_pit'].includes(G.track.id))for(const c of G.track.corners){
   if(c.cornerLineIndex>res.fromIdx&&c.cornerLineIndex<=raceLane57().fork)res.cornerCrossed.push({...c,gateLap:p.lap})
  }
  a.step=exit?0:to;a.offer=grant;
@@ -14346,9 +14388,12 @@ function choosePit40(p,gears){
  const gap=raceLane57().fork-p.pos.idx;
  const stage53=rank33(p)===2&&!a.step&&gap>=raceLane57().inCap;
  let goal=stage53?gap:pitGoal41(p);
- if(!a.step&&G.track.id==='italy_pit'&&p.pos.idx<10&&p.pos.idx+goal>=10){
-  const safe=Math.max(1,5+(cornerAdjustments(10).limitMod||0));
-  goal=Math.min(goal,Math.max(9-p.pos.idx,safe))
+ if(!a.step&&['italy_pit','france_pit'].includes(G.track.id)){
+  const bend=G.track.corners.find(c=>c.cornerLineIndex>p.pos.idx&&c.cornerLineIndex<=raceLane57().fork);
+  if(bend&&p.pos.idx+goal>=bend.cornerLineIndex){
+   const safe=Math.max(1,bend.speedLimit+(cornerAdjustments(bend.cornerLineIndex).limitMod||0));
+   goal=Math.min(goal,Math.max(bend.cornerLineIndex-1-p.pos.idx,safe))
+  }
  }
  let best=-Infinity,pick=[],gear=p.gear;
  const seen=new Map();
@@ -14428,6 +14473,11 @@ function report41(a){
 function skipAction40(p,a){return p.pitTurn40&&['accelerate','draft','slipBonus','doubleSlip'].includes(a.type)}
 function line40(t){
  const V=THREE.Vector3,pt=i=>t.spacePath[i*8+4],H=220/t.aspect;
+ if(t.id==='france_pit'){
+  const point=i=>new V((pt(i)[0]-.5)*220,0,(pt(i)[1]-.5)*H);
+  const a=point(franceLane59.fork),b=point(franceLane59.merge);
+  return new THREE.CatmullRomCurve3([a,new V(a.x+10,0,a.z+4),new V(20,0,11),new V(29,0,5),new V(32,0,-5),new V(32,0,-20),new V(31,0,-32),new V(28,0,-39),b],false,'centripetal')
+ }
  if(t.id==='italy_pit'){
   const point=i=>new V((pt(i)[0]-.5)*220,0,(pt(i)[1]-.5)*H);
   const a=point(italyLane58.fork),b=point(italyLane58.merge);
@@ -14512,13 +14562,14 @@ function pitOrder40(p){
 function panel40(k,title,id=G?.track?.id){
  const d=usaMake('dialog','pit40');
  d.setAttribute('aria-label',title);
- d.innerHTML='<header><small>'+(id==='italy_pit'?'ITA &nbsp; / &nbsp; COSTA ROSSA':id==='usa_pit'?'USA &nbsp; / &nbsp; RED MESA':'JPN &nbsp; / &nbsp; SAKURA WORKS')+' &nbsp; + &nbsp; '+k+'</small><h2>'+title+'</h2></header><section></section><footer></footer>';
+ d.innerHTML='<header><small>'+(id==='france_pit'?'FRA &nbsp; / &nbsp; LES VIGNES':id==='italy_pit'?'ITA &nbsp; / &nbsp; COSTA ROSSA':id==='usa_pit'?'USA &nbsp; / &nbsp; RED MESA':'JPN &nbsp; / &nbsp; SAKURA WORKS')+' &nbsp; + &nbsp; '+k+'</small><h2>'+title+'</h2></header><section></section><footer></footer>';
  document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
  return [d,d.querySelector('section'),d.lastChild]
 }
 function brief40(p,refresh){
  const [d,body,foot]=panel40(laps56(p?G.track.lapsRequired:SETUP.laps).toUpperCase(),TRACKS.find(t=>t.id===guideLane57(p).id).name,guideLane57(p).id);
  body.innerHTML=map43(p);
+ if(guideLane57(p).id==='france_pit')body.insertAdjacentHTML('beforeend','<p class="costa58"><b>Les Vignes · The run to Turn 4</b><br>From Pit 5, play 5 to merge at grid 38, or 6 to reach grid 39. A tow from 39 takes you straight into Turn 4. With Flying Start, the last two limits rise from 3 and 4 to 5 and 6 before other modifiers.</p>');
  if(guideLane57(p).id==='italy_pit')body.insertAdjacentHTML('beforeend','<p class="costa58"><b>Costa Rossa · The hairpin</b><br>Turn 1 still counts. From Pit 5, speed 5 lands on grid 19. Speed 6 carries you into the hairpin: limit 2 + 2 for Flying Start. Budget 2 Heat on a clear road without other modifiers.</p>');
  guide47(body,p);
  const ok=usaMake('button','',refresh&&canBox40(p)?'Keep plan':'Got it');ok.onclick=()=>d.close();foot.append(ok);
