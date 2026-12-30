@@ -7089,7 +7089,7 @@ function serializeGame(){return JSON.parse(JSON.stringify(checkpointData()))}
 function checkpointData(){
   const track=G.track.atlasVersion===1?{id:G.track.id,name:G.track.name,lapsRequired:G.track.lapsRequired,atlasVersion:1}:G.track;
   const phase=raceOver()?'Results':'Round '+(G.round+1);
-  return {v:3,routeVersion:G.track.legacyPit61?61:G.track.legacyPit62?62:G.track.legacyPit63?63:G.track.legacyPit64?64:G.track.previousPit65?65:G.track.previousPit66?66:67,uid:_uid,savedAt:Date.now(),
+  return {v:3,routeVersion:G.track.legacyPit61?61:G.track.legacyPit62?62:G.track.legacyPit63?63:G.track.legacyPit64?64:G.track.previousPit65?65:G.track.previousPit66?66:G.track.previousPit67?67:68,uid:_uid,savedAt:Date.now(),
     label:`${G.track.name} · ${phase}${G.modules.championship?` · Race ${G.champ.raceIndex+1}/${G.champ.racesTotal}`:''}`,
     G:{...G,track}};
 
@@ -7133,6 +7133,7 @@ function restoreGame(snap){
   if(legacy64[G.track.id]&&snap.routeVersion===64)G.track.legacyPit64=true;
   if(previous65[G.track.id]&&(snap.routeVersion||61)<66)G.track.previousPit65=true;
   if(previous66[G.track.id]&&(snap.routeVersion||61)<67)G.track.previousPit66=true;
+  if(previous67[G.track.id]&&(snap.routeVersion||61)<68)G.track.previousPit67=true;
   upgradeSave41();_uid=Math.max(_uid,snap.uid||0)+1000;
   // custom track travels inside the save — install it if this browser lacks it
   if(G.track.custom&&!TRACKS.some(t=>t.id===G.track.id))TRACKS.push(JSON.parse(JSON.stringify(G.track)));
@@ -9098,10 +9099,10 @@ function yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},works){
  const cfg=route62(track);
  if(track.pit40){
   const curve=S.line40,teal=new THREE.MeshBasicMaterial({color:0x45ffe4});
-  const pos=k=>curve.getPointAt(k/10),tang=k=>curve.getTangentAt(k/10);
+  const pos=k=>curve.getPointAt(k/cfg.end),tang=k=>curve.getTangentAt(k/cfg.end);
   // Waldwerk has a narrow corridor between the return straight and Turn 4.
   const pitWidth=u=>cfg.neck?1-.46*clamp((u-7.4)/.65,0,1):1;
-  function strip(a,b,y,m,start=0,end=10){
+  function strip(a,b,y,m,start=0,end=cfg.end){
    const pp=[],uv=[],idx=[];
    for(let i=0;i<=100;i++){
     const u=start+(end-start)*i/100,p=pos(u),t=tang(u);
@@ -9112,13 +9113,13 @@ function yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},works){
    geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
    const o=mesh(geo,m,0,0,0);o.castShadow=false;o.userData.softwareRoad=true;return o
   }
-  strip(-3.8,3.8,.101,mat.stoneDark,.6,9.45);strip(-3.3,3.3,.11,roadMat);
+  strip(-3.8,3.8,.101,mat.stoneDark,.6,cfg.end-.55);strip(-3.3,3.3,.11,roadMat);
   for(const i of [-1,1]){
-   strip(3.08*i,3.31*i,.119,mat.amber,.45,9.5);
-   strip(2.76*i,2.84*i,.12,mat.white,.5,9.5)
+   strip(3.08*i,3.31*i,.119,mat.amber,.45,cfg.end-.5);
+   strip(2.76*i,2.84*i,.12,mat.white,.5,cfg.end-.5)
   }
   const unit=u=>{const p=pos(u),t=tang(u),g=at(p.x,p.z,Math.atan2(-t.z,t.x));g.position.y=.13;return g};
-  for(let i=1;i<10;i++){
+  for(let i=1;i<cfg.end;i++){
    const g=unit(i),m=i<=cfg.box?mat.amber:teal;
    const o=box(.15,.012,6.12*pitWidth(i-.5),m,0,0,0,unit(i-.5));o.castShadow=false;
    if(i!==cfg.box)for(const d of [-1,1])box(1.4,.012,.19,m,-.45,.008,.49*d,g).rotation.y=.75*d;
@@ -9129,7 +9130,7 @@ function yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},works){
    if(Math.abs(i-cfg.box)===1)strip(-2.73,2.73,.121,mat.amber,i-.41,i+.41);
    const badge=board(String(i).padStart(2,'0'),'',g,0,.038,1.8,1.82,1.24);
    badge.rotation.x=-Math.PI/2;badge.rotateZ(Math.PI*.5);badge.userData.softwareRoad=true;
-   if(i===1||i===9){
+   if(i===1||i===cfg.end-1){
     const g=unit(i===1?(cfg.path?1.25:1):(cfg.outSign||(cfg.path?8.75:9)));
     const a=i===1?'IN  06':'OUT  06';
     for(const j of [-1,1])box(.24,3.9,.24,mat.ink,0,1.95,j*3.4,g);
@@ -9602,7 +9603,7 @@ function buildGlobalWorld(track){
  const nearest=(x,z)=>{let d=Infinity;for(const q of course){const a=x-q.x,b=z-q.z;d=Math.min(d,a*a+b*b);}return Math.sqrt(d);};
  const elevation=u=>typeof roadHeightAt==='function'?roadHeightAt(u):0;
  const zones=[],reserved=[],animated=[],occluders=[],landmarks={},namedCorners=[];
- if(track.pit40){const p=S.line40.getPointAt(route62(track).box/route62(track).end);const cfg=route62(track),v=S.line40.getTangentAt(.5);
+ if(track.pit40){const p=S.line40.getPointAt(route62(track).box/route62(track).end);const cfg=route62(track),v=S.line40.getTangentAt(cfg.box/cfg.end);
  reserved.push(cfg.path?{x:p.x-v.z*8*cfg.side,z:p.z+v.x*8*cfg.side,r:14}:track.id==='france_pit'?{x:p.x+8,z:p.z,r:16}:track.id==='italy_pit'?{x:p.x+7,z:p.z-2,r:17}:{x:p.x,z:p.z-6,r:15})}
  function site(nx,nz,r){const wanted=new V((nx-.5)*W,0,(nz-.5)*H);let best=null,score=Infinity;
   for(let i=0;i<550;i++){const x=i===0?wanted.x:(rand()-.5)*(W+13),z=i===0?wanted.z:(rand()-.5)*(H+10);if(nearest(x,z)<R+r+1.5||reserved.some(q=>Math.hypot(x-q.x,z-q.z)<r+q.r+1))continue;const s=Math.hypot(x-wanted.x,z-wanted.z);if(s<score){score=s;best={x,z,r};}}
@@ -11375,7 +11376,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 66</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 67</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -13955,7 +13956,7 @@ const pitLanes57={france_pit:franceLane59,italy_pit:italyLane58,usa_pit:usaLane5
 function lane57(id){return pitLanes57[id]||japanLane57}
 // Old checkpoints finish their current race on the original route.
 function route62(track){
- return track?.legacyPit61 && legacy61[track.id] || track?.legacyPit62 && legacy62[track.id] || track?.legacyPit63 && legacy63[track.id] || track?.legacyPit64 && legacy64[track.id] || track?.previousPit65 && previous65[track.id] || track?.previousPit66 && previous66[track.id] || lane57(track?.id)
+ return track?.legacyPit61 && legacy61[track.id] || track?.legacyPit62 && legacy62[track.id] || track?.legacyPit63 && legacy63[track.id] || track?.legacyPit64 && legacy64[track.id] || track?.previousPit65 && previous65[track.id] || track?.previousPit66 && previous66[track.id] || track?.previousPit67 && previous67[track.id] || lane57(track?.id)
 }
 function raceLane57(){return route62(G?.track)}
 const worldTour60={
@@ -14835,6 +14836,49 @@ pitLanes57.deutschland_pit={...previous66.deutschland_pit,...{
  "hint": "Clear both 2s before turning in at grid 29. Exit Pit 5 at speed 5 to merge at 36. From the merge it takes 2 moves to cross the 6.",
  "neck": true
 }};
+// Japan: route after Turn 4, only the final gate receives Flying Start.
+const previous67={japan_pit:pitLanes57.japan_pit};
+pitLanes57.japan_pit={...previous67.japan_pit,...{
+ "open": 30,
+ "fork": 46,
+ "merge": 52,
+ "end": 9,
+ "box": 5,
+ "path": [
+  [
+   -76,
+   18
+  ],
+  [
+   -65,
+   15
+  ],
+  [
+   -56,
+   11
+  ],
+  [
+   -54,
+   1
+  ],
+  [
+   -54,
+   -11
+  ],
+  [
+   -55,
+   -22
+  ],
+  [
+   -56,
+   -29
+  ]
+ ],
+ "side": -1,
+ "scale": 0.72,
+ "outSign": 7.58,
+ "hint": "Clear Turn 4 (limit 5) before service. Fork at grid 47, then aim for Pit 5. From there, speed 4 rejoins at grid 53. Speed 6 crosses Turn 5 and costs 1 Heat on a clear road. Only Turn 5 gets Flying Start."
+}};
 for(const base of Object.keys(pitLanes57).map(id=>id.slice(0,-4))){
  const t=TRACKS.find(t=>t.id===base),id=base+'_pit';
  TRACKS.push({...t,id,name:t.name+': Pit Stops',official:false,pit40:true});
@@ -14842,7 +14886,7 @@ for(const base of Object.keys(pitLanes57).map(id=>id.slice(0,-4))){
 }
 GLOBAL_WORLD_STYLES.france_pit={...GLOBAL_WORLD_STYLES.france,subtitle:'Val de Loire  /  Les Vignes'};
 GLOBAL_WORLD_STYLES.italy_pit={...GLOBAL_WORLD_STYLES.italy,subtitle:'Costa Rossa  /  Officina del Porto'};
-GLOBAL_WORLD_STYLES.japan_pit={...GLOBAL_WORLD_STYLES.japan,subtitle:'Sakura Works  /  Infield service loop'};
+GLOBAL_WORLD_STYLES.japan_pit={...GLOBAL_WORLD_STYLES.japan,subtitle:'Sakura Works  /  Final sector'};
 function spec40(p){
  const a=p.pit40;
  if(!a)return '';
@@ -15137,7 +15181,7 @@ function estimate40(p){
  }
  if(raceLane57().path&&a.step===5&&!cards.length){
   const cfg=raceLane57(),next=nextCornerFrom(cfg.merge);
-  label='5 → grid '+(cfg.merge+1)+' · 6 → '+(next.remaining?'grid '+(cfg.merge+2):'cross limit '+Math.max(0,next.corner.speedLimit+2+(cornerAdjustments(next.corner.cornerLineIndex).limitMod||0)))
+  label=(cfg.end-cfg.box)+' → grid '+(cfg.merge+1)+' · 6 → '+(next.dist>6-(cfg.end-cfg.box)?'grid '+(cfg.merge+2):'cross limit '+Math.max(0,next.corner.speedLimit+2+(cornerAdjustments(next.corner.cornerLineIndex).limitMod||0)))
  }
  if(G.track.id==='france_pit'){
   if(a.step===5&&!cards.length)label='5 to merge · 6 to Turn 4 line';
@@ -15479,15 +15523,15 @@ function map43(p){
  const cfg=guideLane57(p),t=TRACKS.find(t=>t.id===cfg.id),next=nextCornerFrom(cfg.merge,t);
  const span=cfg.merge-cfg.fork;
  let marks='';
- for(let i=0;i<=10;i++){
-  const x=28+i*45.4,y=136-Math.sin(i*Math.PI/10)*77;
-  const car=p&&i>0&&i<10?occupant43(i):null;
-  const color=i===5?'#ed4a2b':i===4||i===6?'#ffbe39':i===0||i===10?'#ffefd1':i<5?'#ffcf76':'#75e2c8';
+ for(let i=0;i<=cfg.end;i++){
+  const x=28+i*454/cfg.end,y=136-Math.sin(i*Math.PI/cfg.end)*77;
+  const car=p&&i>0&&i<cfg.end?occupant43(i):null;
+  const color=i===5?'#ed4a2b':i===4||i===6?'#ffbe39':i===0||i===cfg.end?'#ffefd1':i<5?'#ffcf76':'#75e2c8';
   if(car)marks+='<circle cx="'+x+'" cy="'+y+'" r="20" fill="none" stroke="'+car.color.css+'" stroke-width="5"/>';
-  marks+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="'+color+'"/><text x="'+x+'" y="'+(y+7)+'" font-size="21" fill="'+(i===5?'white':'#181919')+'">'+(i===0?cfg.fork+1:i===10?cfg.merge+1:i)+'</text>'
+  marks+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="'+color+'"/><text x="'+x+'" y="'+(y+7)+'" font-size="21" fill="'+(i===5?'white':'#181919')+'">'+(i===0?cfg.fork+1:i===cfg.end?cfg.merge+1:i)+'</text>'
  }
- const line=Array.from({length:11},(_,i)=>[28+i*45.4,136-Math.sin(i*Math.PI/10)*77]);
- return '<svg viewBox="0 0 510 200" role="img" aria-label="Grid '+(cfg.fork+1)+' to '+(cfg.merge+1)+'. '+span+' spaces on track or ten via service at pit 5."><path fill="#1c1d1d" d="M0 0H510V200H0Z"/><path fill="#ed4a2b" d="M178 0H344L328 34H162Z"/><g font-size="21" fill="#fff0d0"><text x="255" y="24">BOX 05  /  '+(p?.pit40&&!firstVisit54(p.pit40)?'CREW':'×3')+'</text><text x="69" y="32" fill="#ffca61">IN ≤ 6</text><text x="442" y="32" fill="#75e2c8">OUT ≤ 6</text></g><path d="M28 136H482" stroke="#59554b" stroke-width="28"/><polyline points="'+line.join(' ')+'" stroke="#47443e" stroke-linejoin="round" fill="none" stroke-width="34"/>'+marks+'<text x="255" y="143" fill="#fff3dc" font-size="20">STAY OUT   /   '+span+' SPACES →</text><text x="255" y="184" fill="#75e2c8" font-size="19">MERGE '+(cfg.merge+1)+'   /   '+next.remaining+' SPACES TO BASE LIMIT '+next.corner.speedLimit+'</text></svg>'
+ const line=Array.from({length:cfg.end+1},(_,i)=>[28+i*454/cfg.end,136-Math.sin(i*Math.PI/cfg.end)*77]);
+ return '<svg viewBox="0 0 510 200" role="img" aria-label="Grid '+(cfg.fork+1)+' to '+(cfg.merge+1)+'. '+span+' spaces on track or '+cfg.end+' via service at pit 5."><path fill="#1c1d1d" d="M0 0H510V200H0Z"/><path fill="#ed4a2b" d="M178 0H344L328 34H162Z"/><g font-size="21" fill="#fff0d0"><text x="255" y="24">BOX 05  /  '+(p?.pit40&&!firstVisit54(p.pit40)?'CREW':'×3')+'</text><text x="69" y="32" fill="#ffca61">IN ≤ 6</text><text x="442" y="32" fill="#75e2c8">OUT ≤ 6</text></g><path d="M28 136H482" stroke="#59554b" stroke-width="28"/><polyline points="'+line.join(' ')+'" stroke="#47443e" stroke-linejoin="round" fill="none" stroke-width="34"/>'+marks+'<text x="255" y="143" fill="#fff3dc" font-size="20">STAY OUT   /   '+span+' SPACES →</text><text x="255" y="184" fill="#75e2c8" font-size="19">MERGE '+(cfg.merge+1)+'   /   '+next.remaining+' SPACES TO BASE LIMIT '+next.corner.speedLimit+'</text></svg>'
 }
 
 function report41(a){
@@ -15602,7 +15646,7 @@ function brief40(p,refresh){
  if(route.hint){
   const t=TRACKS.find(x=>x.id===route.id);
   const gates=t.corners.filter(c=>c.cornerLineIndex>route.merge);
-  body.insertAdjacentHTML('beforeend','<p class="costa58"><b>'+route.works+' · '+(10-route.merge+route.fork)+(10-route.merge+route.fork===1?' extra space':' extra spaces')+'</b><br>'+route.hint+'<br>Flying Start · '+gates.map(c=>c.speedLimit+' → '+(c.speedLimit+2)).join(' / ')+' before road and card effects.</p>')
+  body.insertAdjacentHTML('beforeend','<p class="costa58"><b>'+route.works+' · '+(route.end-route.merge+route.fork)+(route.end-route.merge+route.fork===1?' extra space':' extra spaces')+'</b><br>'+route.hint+'<br>Flying Start · '+gates.map(c=>c.speedLimit+' → '+(c.speedLimit+2)).join(' / ')+' before road and card effects.</p>')
  }
  if(guideLane57(p).id==='france_pit')body.insertAdjacentHTML('beforeend','<p class="costa58"><b>Les Vignes · The run to Turn 4</b><br>From Pit 5, play 5 to merge at grid 38, or 6 to reach grid 39. A tow from 39 takes you straight into Turn 4. With Flying Start, the last two limits rise from 3 and 4 to 5 and 6 before other modifiers.</p>');
  if(route.id==='italy_pit'&&!route.path)body.insertAdjacentHTML('beforeend','<p class="costa58"><b>Costa Rossa · The hairpin</b><br>Turn 1 still counts. From Pit 5, speed 5 lands on grid 19. Speed 6 carries you into the hairpin: limit 2 + 2 for Flying Start. Budget 2 Heat on a clear road without other modifiers.</p>');
