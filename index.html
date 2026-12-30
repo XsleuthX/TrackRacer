@@ -7089,7 +7089,7 @@ function serializeGame(){return JSON.parse(JSON.stringify(checkpointData()))}
 function checkpointData(){
   const track=G.track.atlasVersion===1?{id:G.track.id,name:G.track.name,lapsRequired:G.track.lapsRequired,atlasVersion:1}:G.track;
   const phase=raceOver()?'Results':'Round '+(G.round+1);
-  return {v:3,routeVersion:G.track.legacyPit61?61:62,uid:_uid,savedAt:Date.now(),
+  return {v:3,routeVersion:G.track.legacyPit61?61:G.track.legacyPit62?62:63,uid:_uid,savedAt:Date.now(),
     label:`${G.track.name} · ${phase}${G.modules.championship?` · Race ${G.champ.raceIndex+1}/${G.champ.racesTotal}`:''}`,
     G:{...G,track}};
 
@@ -7127,7 +7127,8 @@ function restoreGame(snap){
   setSetupVisible(false);
   G=JSON.parse(JSON.stringify(snap.G));if(G.film)upgrade27(G.film);
   if(G.track.atlasVersion===1){const atlas=TRACKS.find(t=>t.id===G.track.id&&t.atlasVersion===1);if(atlas)G.track={...JSON.parse(JSON.stringify(atlas)),lapsRequired:G.track.lapsRequired};}
-  if(legacy61[G.track.id]&&snap.routeVersion!==62)G.track.legacyPit61=true;
+  if(legacy61[G.track.id]&&(snap.routeVersion||61)<62)G.track.legacyPit61=true;
+  if(legacy62[G.track.id]&&(snap.routeVersion||61)<63)G.track.legacyPit62=true;
   upgradeSave41();_uid=Math.max(_uid,snap.uid||0)+1000;
   // custom track travels inside the save — install it if this browser lacks it
   if(G.track.custom&&!TRACKS.some(t=>t.id===G.track.id))TRACKS.push(JSON.parse(JSON.stringify(G.track)));
@@ -7688,8 +7689,8 @@ async function resolveCar(p,adrEligible){
         const slide=capture36(p,-((p.pos.idx-placed.idx+n)%n),placed,[],true);
         if(slide)Object.assign(slide,{lap:clamp(corner.gateLap+1,1,G.track.lapsRequired),bend38:corner.cornerLineIndex,speed:ctx.speed,limit});
         // A spin may undo a provisional entry, including entry by tow or boost.
-        if(p.pit40?.step&&p.pit40.stops.at(-1)?.entry===G.round){
-          const a=p.pit40;a.stops.pop();a.step=0;a.offer=0;a.serviced=false;a.call=false;p.pitTurn40=false;
+        if(p.pit40?.pending63){
+          const a=p.pit40;delete a.pending63;a.step=0;a.offer=0;a.call=false;p.pitTurn40=false;
           log('Pit entry cancelled by spin. No service used.','warn')
         }
         p.pos.idx=placed.idx;p.pos.lane=placed.lane;
@@ -7707,6 +7708,8 @@ async function resolveCar(p,adrEligible){
     }
   }
 
+  if(G!==turnGame||!raceLive(turnToken))return;
+  confirmPit63(p);
   for(const [gate,reason] of Object.entries(ctx.press29||{}))await champAwardSponsor(p,reason,+gate);
 
   /* finish exit */
@@ -9152,6 +9155,13 @@ function yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},works){
     }
    }
   }
+  if(cfg.path){
+   const v=tang(cfg.box);
+   g.rotation.y+=cfg.side===-1?Math.PI:0;
+   const offset=(1-cfg.scale)*3.6*cfg.side;
+   g.position.x-=v.z*offset;g.position.z+=v.x*offset;
+   g.scale.setScalar(cfg.scale);
+  }
   if(track.id==='italy_pit'){
    const green=new THREE.MeshStandardMaterial({color:0x12805a});
    for(let i=0;i<3;i++){
@@ -9172,12 +9182,7 @@ function yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},works){
     box(.14,.67,.1,mat.ink,x-.28,7.15,z+i*2.17,g).rotation.z=1.1
    }
   }
-  if(cfg.path){
-   const v=tang(cfg.box);
-   g.rotation.y+=cfg.side===-1?Math.PI:0;
-   const offset=(1-cfg.scale)*3.6*cfg.side;
-   g.position.x-=v.z*offset;g.position.z+=v.x*offset;
-   g.scale.setScalar(cfg.scale);
+  if(cfg.path&&cfg.code!=="ITA"){
    const paint=cfg.colors.map(color=>new THREE.MeshStandardMaterial({color,roughness:.6}));
    for(let k=-1;k<=1;k++){
     const x=k*6.18,m=paint[k+1];
@@ -11364,7 +11369,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 62</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 63</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -13944,7 +13949,7 @@ const pitLanes57={france_pit:franceLane59,italy_pit:italyLane58,usa_pit:usaLane5
 function lane57(id){return pitLanes57[id]||japanLane57}
 // Old checkpoints finish their current race on the original route.
 function route62(track){
- return track?.legacyPit61 && legacy61[track.id] || lane57(track?.id)
+ return track?.legacyPit61 && legacy61[track.id] || track?.legacyPit62 && legacy62[track.id] || lane57(track?.id)
 }
 function raceLane57(){return route62(G?.track)}
 const worldTour60={
@@ -14495,6 +14500,98 @@ for(const [id,route] of Object.entries(shortApproach62)){
  legacy61[id]=pitLanes57[id];
  pitLanes57[id]={...legacy61[id],...route}
 }
+// v63: the approach corner belongs to both routes.
+const legacy62={};
+const approaches63={
+ "gb_pit": {
+  "open": 32,
+  "fork": 41,
+  "merge": 47,
+  "hint": "Turn in at the 4. The approach still costs Heat above the limit. From the merge, move 2 to cross the last 3.",
+  "path": [
+   [
+    -7,
+    13
+   ],
+   [
+    1,
+    13
+   ],
+   [
+    10,
+    12
+   ],
+   [
+    19,
+    12
+   ],
+   [
+    25,
+    16
+   ],
+   [
+    25,
+    24
+   ],
+   [
+    22,
+    30
+   ]
+  ],
+  "side": 1,
+  "scale": 0.6,
+  "outSign": 8.1
+ },
+ "italy_pit": {
+  "open": 9,
+  "fork": 20,
+  "merge": 25,
+  "code": "ITA",
+  "works": "COSTA ROSSA",
+  "hint": "Clear the 2 at the hairpin. The fork is one space beyond it. The first move after merging crosses the final 3.",
+  "path": [
+   [
+    -39,
+    -12
+   ],
+   [
+    -46,
+    -9
+   ],
+   [
+    -44,
+    0
+   ],
+   [
+    -39,
+    11
+   ],
+   [
+    -34,
+    23
+   ],
+   [
+    -30,
+    36
+   ],
+   [
+    -27,
+    47
+   ]
+  ],
+  "side": 1,
+  "scale": 0.55,
+  "colors": [
+   1212506,
+   16774361,
+   11935268
+  ]
+ }
+};
+for(const [id,route] of Object.entries(approaches63)){
+ legacy62[id]=pitLanes57[id];
+ pitLanes57[id]={...legacy62[id],...route}
+}
 for(const base of Object.keys(pitLanes57).map(id=>id.slice(0,-4))){
  const t=TRACKS.find(t=>t.id===base),id=base+'_pit';
  TRACKS.push({...t,id,name:t.name+': Pit Stops',official:false,pit40:true});
@@ -14565,7 +14662,7 @@ function heatKeys47(p){
  return ['W','M'].filter(k=>rack[k]===true)
 }
 function sinkCards55(p){
- return available47(p).S===true?p.hand.filter(c=>c.type==='heat').length:0
+ return p.pit40?.mods.S===true?p.hand.filter(c=>c.type==='heat').length:0
 }
 function code47(p,key){return MOD47[key].name}
 function useLog47(p,key,detail){
@@ -14687,9 +14784,22 @@ function offerText54(a,step){
  const count=allowance41(step);
  return 'Up to '+count+' mod'+(count===1?'':'s')
 }
+// Motion may put a car on the branch while a gate from an earlier leg
+// (reveal, boost or tow) is still unpaid. Only resolution can approve service.
+function confirmPit63(p){
+ const a=p.pit40,s=a?.pending63;
+ if(!s||s.entry!==G.round)return;
+ delete a.pending63;
+ a.stops.push(s);a.lap=s.lap-1;a.serviced=false;
+ if(!a.step)return;
+ a.offer=allowance41(a.step);
+ const detail=title41(a.step)+' / '+offerText54(a,a.step);
+ log('<b>'+safeText(p.name)+'</b> · Pit '+a.step+' · '+detail,'good');
+ if(!p.isAI||USAP.prefs.mode!=='instant'){cue24('gear');toast(p.name+' · '+detail,'gold')}
+}
 async function service41(p){
  const a=p.pit40,token=RACE_TOKEN;
- if(!a.offer||a.serviced||!a.step)return;
+ if(a.pending63||!a.offer||a.serviced||!a.step)return;
  const limit=firstVisit54(a)?a.offer:0;
  a.offer=0;
  const choice=p.isAI?crewPlan47(p,limit):await garage41(p,limit);
@@ -14767,7 +14877,7 @@ function estimate40(p){
  else if(!cards.length)label=a.step?'Aim for '+target+' · Exit ≤6':'Entry ≤ 6 · '+fork+' to fork · '+raceLane57().box+' to box';
  else if(heat+shift>p.engine.length)label='Low Heat · replacement flip';
  else if(low!==high)label='Speed '+low+'–'+high+' · '+(high>6?(!a.step?'Risk: miss entry':'Watch exit speed'):'Target '+target);
- else if(!a.step&&k===0)label='At fork · Speed '+low+(low>6?' · Tow misses entry':low===6?' · Tow safe, boost risks miss':' · Entry ≤6');
+ else if(!a.step&&k===0)label='At fork · Speed '+low+(low>6?' · Tow misses entry':low===6?' · Tow within cap, boost risks miss':' · Entry ≤6');
  else if(!a.step&&k<0)label='Speed '+low+' · '+(-k)+' to fork';
  else if(!a.step&&low>6)label='Speed '+low+' · Miss entry!';
  else if(aim&&!aim.to)label='Pit full · Call held';
@@ -14775,7 +14885,7 @@ function estimate40(p){
  else if(aim&&aim.to<raceLane57().end)label=(aim.to<Math.min(raceLane57().end,k)?'Traffic → ':'')+'Pit'+' '+aim.to+' · '+(a.serviced?(raceLane57().end-aim.to)+' to exit':title41(aim.to));
  else if(aim?.to===raceLane57().end)label=(aim.carry<k-raceLane57().end?'Traffic · ':'')+'Grid '+(aim.placed.idx+1)+' · '+(low>raceLane57().outCap?'+2 Stress!':'Flying Start +2');
  else label='Pit '+k+' · '+(a.serviced?(raceLane57().end-k)+' to exit':offerText54(a,k));
- if(G.track.id==='italy_pit'){
+ if(G.track.id==='italy_pit'&&!raceLane57().path){
   if(a.step===5&&!cards.length)label='5 to merge · 6 crosses the hairpin';
   if(aim?.carry>0&&aim.placed.idx>=19){
    const limit=Math.max(0,2+(cornerAdjustments(19).limitMod||0)+(low<=6?2:0));
@@ -14792,6 +14902,13 @@ function estimate40(p){
    const limit=Math.max(0,3+(cornerAdjustments(39).limitMod||0)+(low<=6?2:0));
    label='Grid '+(aim.placed.idx+1)+' · '+(low>6?'+2 Stress!':'Flying +2')+' · T4 limit '+limit
   }
+ }
+ // Preview the road bill separately from the pit speed cap.
+ if(!a.step&&aim?.to&&low<=6&&heat+shift<=p.engine.length){
+  const mod=cards.reduce((v,c)=>v+(c.limitMod||0),0);
+  const bill=G.track.corners.filter(c=>c.cornerLineIndex>p.pos.idx&&c.cornerLineIndex<=raceLane57().fork)
+   .reduce((v,c)=>v+heatNeedAt(c,low,mod),0);
+  if(bill)label='Pit '+aim.to+' · '+bill+' Heat before service';
  }
  msg.textContent=label;
  msg.style.color=label.includes('!')||label.includes('Risk:')?'#ffab62':'';
@@ -14860,12 +14977,10 @@ function split40(p,speed,steps=speed){
    toast(p.name+' · Pit full / Call held','hot');
    return moveSteps(p,approach,{countCorners:true})
   }
-  a.call=false;a.lap=p.lap;a.serviced=false;
-
-
-  a.stops.push({lap:p.lap+1,entry:G.round,entrySpeed:speed,parts:[],stress:0})
+  a.call=false;a.offer=0;
+  a.pending63={lap:p.lap+1,entry:G.round,entrySpeed:speed,parts:[],stress:0}
  }
- const stop=a.stops.at(-1),exit=to===raceLane57().end,blocked=to+carry<target,penalty=exit&&speed>raceLane57().outCap;
+ const stop=a.pending63||a.stops.at(-1),exit=to===raceLane57().end,blocked=to+carry<target,penalty=exit&&speed>raceLane57().outCap;
  if(blocked)stop.delays43=(stop.delays43||0)+1;
  if(exit){
   stop.exit=G.round;stop.exitSpeed=speed;stop.fly42=penalty?0:2;
@@ -14876,8 +14991,8 @@ function split40(p,speed,steps=speed){
    toast(p.name+' · Pit exit / +2 Stress','hot')
   }
  }
- const grant=!exit&&!a.serviced&&to>from?allowance41(to):0;
- const detail=exit?'Exit '+speed+' → grid '+(placed.idx+1)+(blocked?' · Traffic':'')+(penalty?' · +2 Stress in hand':' · Corner limit +'+stop.fly42+' ready'):
+ const grant=from&&!exit&&!a.serviced&&to>from?allowance41(to):0;
+ const detail=!from?'Pit entry · Awaiting track clearance':exit?'Exit '+speed+' → grid '+(placed.idx+1)+(blocked?' · Traffic':'')+(penalty?' · +2 Stress in hand':' · Corner limit +'+stop.fly42+' ready'):
   (blocked?'Traffic · ':'')+'Pit'+' '+to+(grant?' · '+title41(to)+' · '+offerText54({...a,step:to},to):' · '+(raceLane57().end-to)+' to exit');
  log('<b>'+safeText(p.name)+'</b> · '+detail,penalty||blocked?'warn':'good');
  const res={cornerCrossed:[],crossedFinishFinal:false,fromIdx:p.pos.idx,fromLane:p.pos.lane,rawSteps:approach+to-from,placed,
@@ -15180,7 +15295,7 @@ async function travel40(pl,res){
  const a=res.pit,r=S.cars.get(pl.id),gen=USA.generation;
  if(!a.from)log('<b>'+safeText(pl.name)+'</b> · BOX / lap '+(pl.lap+1)+' · limit 6');
  if(a.carry)log('<b>'+safeText(pl.name)+'</b> · Carried '+a.carry+' past grid '+(raceLane57().merge+1)+' to grid '+(res.placed.idx+1)+'.');
- const label=a.service?'Service bay':a.waiting||!res.rawSteps?'Hold position':a.exit?'Back on track':a.to<raceLane57().box?'Pit entry':'Pit exit';
+ const label=!a.from?'Pit entry':a.service?'Service bay':a.waiting||!res.rawSteps?'Hold position':a.exit?'Back on track':a.to<raceLane57().box?'Pit entry':'Pit exit';
  dockInfo({step:pl.name+' / '+label,msg:a.detail||(a.waiting?'Traffic ahead. Hold for a clear space.':a.exit?'Grid '+(raceLane57().merge+1)+' · Check for a slipstream.':'Limit 6 · '+(a.to<raceLane57().box?(raceLane57().box-a.to)+' to service':(raceLane57().end-a.to)+' to merge'))});
  INK.lastSpeed.set(pl.id,res.rawSteps);USA.progress.set(pl.id,pl.lap*N()+pl.pos.idx);
  if(!r)return;
@@ -15247,7 +15362,7 @@ function brief40(p,refresh){
   body.insertAdjacentHTML('beforeend','<p class="costa58"><b>'+route.works+' · '+(10-route.merge+route.fork)+(10-route.merge+route.fork===1?' extra space':' extra spaces')+'</b><br>'+route.hint+'<br>Flying Start · '+gates.map(c=>c.speedLimit+' → '+(c.speedLimit+2)).join(' / ')+' before road and card effects.</p>')
  }
  if(guideLane57(p).id==='france_pit')body.insertAdjacentHTML('beforeend','<p class="costa58"><b>Les Vignes · The run to Turn 4</b><br>From Pit 5, play 5 to merge at grid 38, or 6 to reach grid 39. A tow from 39 takes you straight into Turn 4. With Flying Start, the last two limits rise from 3 and 4 to 5 and 6 before other modifiers.</p>');
- if(guideLane57(p).id==='italy_pit')body.insertAdjacentHTML('beforeend','<p class="costa58"><b>Costa Rossa · The hairpin</b><br>Turn 1 still counts. From Pit 5, speed 5 lands on grid 19. Speed 6 carries you into the hairpin: limit 2 + 2 for Flying Start. Budget 2 Heat on a clear road without other modifiers.</p>');
+ if(route.id==='italy_pit'&&!route.path)body.insertAdjacentHTML('beforeend','<p class="costa58"><b>Costa Rossa · The hairpin</b><br>Turn 1 still counts. From Pit 5, speed 5 lands on grid 19. Speed 6 carries you into the hairpin: limit 2 + 2 for Flying Start. Budget 2 Heat on a clear road without other modifiers.</p>');
  guide47(body,p);
  const ok=usaMake('button','',refresh&&canBox40(p)?'Keep plan':'Got it');ok.onclick=()=>d.close();foot.append(ok);
  if(refresh&&canBox40(p)){
@@ -15334,7 +15449,7 @@ function guide47(body,p){
    tray.append(usaMake('span','',k?code47(p,k):c?cardName(c)+' '+cardSpeedText(c):'Open slot'))
   });body.append(tray)
  }
- body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids '+(guideLane57(p).open+1)+'–'+(guideLane57(p).fork+1)+'. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Too fast? Stay on track without a penalty.</p><p><b>System Mods on your first pit visit only.</b> Fit up to 3 at Pit 5, 2 at Pit 4 or 6, or 1 elsewhere. Leaving the lane ends this opportunity, even if you fit none. A missed entry does not count.</p><p><b>One service per visit.</b> At Pit 5, clear any amount of Heat and Stress. At Pit 4 or 6, clear up to 2 of each. Elsewhere, clear 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Pit 5 fully repairs your car. Other stops repair one stage. Spin-out totals stay on record. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid '+(guideLane57(p).merge+1)+'. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Use an empty slot or replace an upgrade for this race. In a championship the three oldest drafted upgrades occupy the bays. Other upgrades stay in your deck. Mods reset each race and never remove a card from your season collection. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
+ body.insertAdjacentHTML('beforeend','<p><b>Call the pits</b> during planning on grids '+(guideLane57(p).open+1)+'–'+(guideLane57(p).fork+1)+'. Cross the fork at speed 6 or less, including boosts. A slipstream adds distance only. Above 6, you miss the entry. All corners crossed still count. Pay any corner Heat before service. A spin cancels the stop and preserves your first-visit eligibility.</p><p><b>System Mods on your first pit visit only.</b> Fit up to 3 at Pit 5, 2 at Pit 4 or 6, or 1 elsewhere. Leaving the lane ends this opportunity, even if you fit none. A missed entry does not count.</p><p><b>One service per visit.</b> At Pit 5, clear any amount of Heat and Stress. At Pit 4 or 6, clear up to 2 of each. Elsewhere, clear 1 of each. Move Heat from hand to engine and Stress to discard, or keep them. Pit 5 fully repairs your car. Other stops repair one stage. Spin-out totals stay on record. Skip to aim for a better space.</p><p><b>Flying Start.</b> Exit at speed 6 or less for +2 to each remaining corner limit this lap, once per corner. Above 6, add 2 Stress directly to your hand instead. At any speed, use remaining movement past grid '+(guideLane57(p).merge+1)+'. Traffic and corner checks apply as usual. Normal slipstream rules resume immediately.</p><h3>System Mods / 3 shared slots</h3><p>Use an empty slot or replace an upgrade for this race. In a championship the three oldest drafted upgrades occupy the bays. Other upgrades stay in your deck. Mods reset each race and never remove a card from your season collection. No duplicates. Reuse fitted mods throughout the race. Tap Heat during planning on track to use a speed mod. Cancel your pit call first.</p>');
  for(const key of Object.keys(MOD47)){
   const b=tile47(key,a&&key in a.mods?code47(p,key):MOD47[key].name);
   const info=usaMake('div',b.className);info.style.cssText=b.style.cssText;info.append(...b.childNodes);body.append(info)
