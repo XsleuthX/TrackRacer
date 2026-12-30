@@ -7089,7 +7089,7 @@ function serializeGame(){return JSON.parse(JSON.stringify(checkpointData()))}
 function checkpointData(){
   const track=G.track.atlasVersion===1?{id:G.track.id,name:G.track.name,lapsRequired:G.track.lapsRequired,atlasVersion:1}:G.track;
   const phase=raceOver()?'Results':'Round '+(G.round+1);
-  return {v:3,routeVersion:G.track.legacyPit61?61:G.track.legacyPit62?62:G.track.legacyPit63?63:64,uid:_uid,savedAt:Date.now(),
+  return {v:3,routeVersion:G.track.legacyPit61?61:G.track.legacyPit62?62:G.track.legacyPit63?63:G.track.legacyPit64?64:65,uid:_uid,savedAt:Date.now(),
     label:`${G.track.name} · ${phase}${G.modules.championship?` · Race ${G.champ.raceIndex+1}/${G.champ.racesTotal}`:''}`,
     G:{...G,track}};
 
@@ -7130,6 +7130,7 @@ function restoreGame(snap){
   if(legacy61[G.track.id]&&(snap.routeVersion||61)<62)G.track.legacyPit61=true;
   if(legacy62[G.track.id]&&(snap.routeVersion||61)<63)G.track.legacyPit62=true;
   if(legacy63[G.track.id]&&(snap.routeVersion||61)<64)G.track.legacyPit63=true;
+  if(legacy64[G.track.id]&&snap.routeVersion===64)G.track.legacyPit64=true;
   upgradeSave41();_uid=Math.max(_uid,snap.uid||0)+1000;
   // custom track travels inside the save — install it if this browser lacks it
   if(G.track.custom&&!TRACKS.some(t=>t.id===G.track.id))TRACKS.push(JSON.parse(JSON.stringify(G.track)));
@@ -11370,7 +11371,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 64</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 64.1</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -13950,7 +13951,7 @@ const pitLanes57={france_pit:franceLane59,italy_pit:italyLane58,usa_pit:usaLane5
 function lane57(id){return pitLanes57[id]||japanLane57}
 // Old checkpoints finish their current race on the original route.
 function route62(track){
- return track?.legacyPit61 && legacy61[track.id] || track?.legacyPit62 && legacy62[track.id] || track?.legacyPit63 && legacy63[track.id] || lane57(track?.id)
+ return track?.legacyPit61 && legacy61[track.id] || track?.legacyPit62 && legacy62[track.id] || track?.legacyPit63 && legacy63[track.id] || track?.legacyPit64 && legacy64[track.id] || lane57(track?.id)
 }
 function raceLane57(){return route62(G?.track)}
 const worldTour60={
@@ -14593,8 +14594,8 @@ for(const [id,route] of Object.entries(approaches63)){
  legacy62[id]=pitLanes57[id];
  pitLanes57[id]={...legacy62[id],...route}
 }
-// v64: keep both Spanish detours between gates, outside the tunnels.
-const legacy63={};
+// v64.1: keep Montjuïc; only existing v64 España races use the late detour.
+const legacy63={}, legacy64={};
 const approaches64={
  "board_barcelona_pit": {
   "open": 25,
@@ -14668,6 +14669,10 @@ const approaches64={
  }
 };
 for(const [id,route] of Object.entries(approaches64)){
+ if(id==='espana_pit'){
+  legacy64[id]={...pitLanes57[id],...route};
+  continue;
+ }
  legacy63[id]=pitLanes57[id];
  pitLanes57[id]={...legacy63[id],...route}
 }
