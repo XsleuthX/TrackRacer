@@ -7089,7 +7089,7 @@ function serializeGame(){return JSON.parse(JSON.stringify(checkpointData()))}
 function checkpointData(){
   const track=G.track.atlasVersion===1?{id:G.track.id,name:G.track.name,lapsRequired:G.track.lapsRequired,atlasVersion:1}:G.track;
   const phase=raceOver()?'Results':'Round '+(G.round+1);
-  return {v:3,routeVersion:G.track.legacyPit61?61:G.track.legacyPit62?62:G.track.legacyPit63?63:G.track.legacyPit64?64:65,uid:_uid,savedAt:Date.now(),
+  return {v:3,routeVersion:G.track.legacyPit61?61:G.track.legacyPit62?62:G.track.legacyPit63?63:G.track.legacyPit64?64:G.track.previousPit65?65:66,uid:_uid,savedAt:Date.now(),
     label:`${G.track.name} · ${phase}${G.modules.championship?` · Race ${G.champ.raceIndex+1}/${G.champ.racesTotal}`:''}`,
     G:{...G,track}};
 
@@ -7131,6 +7131,7 @@ function restoreGame(snap){
   if(legacy62[G.track.id]&&(snap.routeVersion||61)<63)G.track.legacyPit62=true;
   if(legacy63[G.track.id]&&(snap.routeVersion||61)<64)G.track.legacyPit63=true;
   if(legacy64[G.track.id]&&snap.routeVersion===64)G.track.legacyPit64=true;
+  if(previous65[G.track.id]&&(snap.routeVersion||61)<66)G.track.previousPit65=true;
   upgradeSave41();_uid=Math.max(_uid,snap.uid||0)+1000;
   // custom track travels inside the save — install it if this browser lacks it
   if(G.track.custom&&!TRACKS.some(t=>t.id===G.track.id))TRACKS.push(JSON.parse(JSON.stringify(G.track)));
@@ -11371,7 +11372,7 @@ function inkQuality(v){
 }
 function cover(){
  const el=usaMake('section');el.id='cover';
- el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 64.1</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
+ el.innerHTML='<div class="keyart"></div><div class="coverSide"></div><div class="press"><span><i></i> WORLD TOUR &nbsp; / &nbsp; 2086</span><span>GRAND PRIX SERIES &nbsp; ◆ &nbsp; VOL. 65</span></div><div class="mast"><b>REDLINE</b><b>2086<em>///</em></b><div>APEX STORIES</div></div><div class="coverBtns"><button id="raceSetup">Race weekend <strong>↗</strong></button><button id="continueGP">Resume race <strong>→</strong></button><div><button id="readBook">How to play</button><button id="printLink">Cards</button><button id="options">Settings</button></div></div><div class="edition">STRATEGY RACING &nbsp; / &nbsp; 1–8 PLAYERS</div>';
  document.body.append(el);
  const hide=(resume=false)=>{el.remove();$('#setupOverlay').inert=false;$('#viewTools').inert=false;INK.cover=false;phoneState.title=false;
  if(PHONE&&resume!==true){loadFaces25();refreshPreviewSafely()}
@@ -13951,7 +13952,7 @@ const pitLanes57={france_pit:franceLane59,italy_pit:italyLane58,usa_pit:usaLane5
 function lane57(id){return pitLanes57[id]||japanLane57}
 // Old checkpoints finish their current race on the original route.
 function route62(track){
- return track?.legacyPit61 && legacy61[track.id] || track?.legacyPit62 && legacy62[track.id] || track?.legacyPit63 && legacy63[track.id] || track?.legacyPit64 && legacy64[track.id] || lane57(track?.id)
+ return track?.legacyPit61 && legacy61[track.id] || track?.legacyPit62 && legacy62[track.id] || track?.legacyPit63 && legacy63[track.id] || track?.legacyPit64 && legacy64[track.id] || track?.previousPit65 && previous65[track.id] || lane57(track?.id)
 }
 function raceLane57(){return route62(G?.track)}
 const worldTour60={
@@ -14675,6 +14676,83 @@ for(const [id,route] of Object.entries(approaches64)){
  }
  legacy63[id]=pitLanes57[id];
  pitLanes57[id]={...legacy63[id],...route}
+}
+// v65. The v64.1 hotfix used route schema 65; new layouts start at 66.
+const previous65={};
+const approaches65={
+ "south_africa_pit": {
+  "fork": 28,
+  "merge": 30,
+  "open": 19,
+  "path": [
+   [
+    -34,
+    -13
+   ],
+   [
+    -20,
+    -12
+   ],
+   [
+    -13,
+    -19
+   ],
+   [
+    -15,
+    -27
+   ],
+   [
+    -25,
+    -31
+   ],
+   [
+    -39,
+    -30
+   ]
+  ],
+  "side": 1,
+  "scale": 0.8,
+  "outSign": 8.45,
+  "hint": "Clear the 2 and the gravel before turning in at grid 29. From the merge, move 4 to cross the 6. A legal exit also helps at the following 5."
+ },
+ "board_scotland_pit": {
+  "fork": 20,
+  "merge": 26,
+  "open": 11,
+  "path": [
+   [
+    48,
+    52
+   ],
+   [
+    40,
+    41
+   ],
+   [
+    28,
+    36
+   ],
+   [
+    15,
+    36
+   ],
+   [
+    6,
+    41
+   ],
+   [
+    2,
+    56
+   ]
+  ],
+  "side": 1,
+  "scale": 0.86,
+  "hint": "Turn in after the second 4. From the merge it takes 3 moves to cross the next 4. Keep your exit at 6 or less for Flying Start."
+ }
+};
+for(const [id,route] of Object.entries(approaches65)){
+ previous65[id]=pitLanes57[id];
+ pitLanes57[id]={...previous65[id],...route}
 }
 for(const base of Object.keys(pitLanes57).map(id=>id.slice(0,-4))){
  const t=TRACKS.find(t=>t.id===base),id=base+'_pit';
