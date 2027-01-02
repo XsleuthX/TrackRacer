@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<title>REDLINE 2086 / v76 • GT Apex / World Tour</title>
+<title>REDLINE 2086 / v77 • GT Apex / On the Grid</title>
 <meta name="theme-color" content="#112a27">
 
 
@@ -3221,6 +3221,10 @@ body:has(#cover) #meter74,body:has(#resultsOverlay:not(.hidden)) #meter74{displa
 #lab68 #rail74 #drive75{background:#e6411b;border-color:#ff8850;color:#fff3dd}
 .jpn42.live75 :is(.burst,.crewID42,.impact42),.jpn42.live75:before,.jpn42.live75:after{display:none}
 @media(max-width:680px){#lab68 #rail74{flex-wrap:wrap;justify-content:flex-end;max-width:93vw}#lab68 #kit75{width:100%;justify-content:flex-end}#lab68 #kit75 select{max-width:46%}}
+#air72 .splice77{position:absolute;z-index:5;pointer-events:none;top:-10%;left:0;height:125%;width:36%;background:linear-gradient(90deg,transparent 10%,#ffbe38 10% 12%,transparent 12% 15%,#bd301b 15% 25%,#181614 25% 80%,#f2e6ce 80% 85%,transparent 85% 87%,#fff4d8 87% 88%,transparent 88%)}
+#air72 nav{z-index:6}
+#air72[data-frame=box] .words72 strong{font-size:clamp(34px,min(5vw,8vh),88px)}
+#air72[data-frame=box] .words72 span{letter-spacing:.07em}
 </style></head>
 <body class="in-setup">
 
@@ -3487,7 +3491,7 @@ body:has(#cover) #meter74,body:has(#resultsOverlay:not(.hidden)) #meter74{displa
 
 <script>
 if(!/iPhone|iPod|Android|iPad/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>0&&/Macintosh/i.test(navigator.userAgent))&&new URLSearchParams(location.search).get('lite')!=='1'){
- document.write('<script src="desktop/works76.js"><\/script>');
+ document.write('<script src="desktop/works77.js"><\/script>');
 }
 </script>
 <script>
@@ -11381,7 +11385,7 @@ startRace=function(){
   if(!USA.active)return usaBase.start();
   const j=usaJournal();if(j)j.finished=false;
   usaStoryHide();
-  if(usaMode()==='instant'||UI.turbo)return usaBase.start();
+  if(usaMode()==='instant'||UI.turbo||USAP.prefs.reduced)return usaBase.start();
   start72()
 };
 animMoveCar=async function(pl,res,opts={}){
@@ -18496,8 +18500,8 @@ function frame70(el,k,p,data,rival){
 // A reel owns no game positions, decks, simulation clocks or race events.
 let reel72=null;
 function plan72(short,pits){
- const list=short?[['coast',2.3],...(pits?[['box',1.65]]:[]),['roll',2.3],['line',2.65]]:
- [['coast',3.75],['atlas',3.55],['dive',2.85],...(pits?[['box',3.3]]:[]),['fly',2.6],['tail',2.05],['roll',2.65],['crane',2.85],['line',4.1]];
+ const list=short?[['coast',2.4],['box',1.9],['roll',2.4],['line',2.7]]:
+ [['coast',4],['atlas',3],['dive',2.6],['box',3.6],['fly',3.3],['tail',1.8],['roll',2.6],['crane',2.9],['line',4]];
  let total=0;
  const cuts=list.map(([id,sec])=>{const start=total;total+=sec;return {id,sec,start}});
  return {cuts,total,arrival:total-cuts.at(-1).sec,run:cuts.find(v=>v.id===(short?'roll':'fly')).start}
@@ -18569,93 +18573,355 @@ function title72(d,id){
   b.animate([{transform:'translateX(-15%)',opacity:0},{transform:'translateX(1%)',opacity:1,offset:.65},{transform:'translateX(0%)',opacity:1}],{duration:380,easing:'cubic-bezier(.15,.64,.24,1)'})
  }
  const count=grid.length+' drivers';
- if(id==='coast')label('Redline 2086   /   '+(d.pits?'Pit Stop Series':'World Tour'),circuit,region);
+ if(id==='coast')label('Redline 2086   /   '+(d.pits?'Pit Stop Series':'World Tour'),circuit,location77(d));
  if(id==='atlas')label('Circuit guide',t.spacesCount+' spaces',t.corners.length+' corners    /    '+laps56(t.lapsRequired)+'    /    '+count);
  if(id==='dive')label('Turn '+String(d.bend+1).padStart(2,'0'), 'Limit '+t.corners[d.bend].speedLimit,'Base corner speed');
- if(id==='box')label('Pit lane    /    '+d.route.end+' spaces','Service '+String(d.route.box).padStart(2,'0'),'Entry '+d.route.inCap+'    /    Exit '+d.route.outCap);
+ if(id==='box'&&!d.pits)label('Final checks','Grid crew',TEAMS[teamIndex(me.r.player)][0]);
+ if(id==='box'&&d.pits)label('Pit lane    /    '+d.route.end+' spaces','Service '+String(d.route.box).padStart(2,'0'),'Entry '+d.route.inCap+'    /    Exit '+d.route.outCap);
  if(id==='roll')label(detail(me),name(me),TEAMS[teamIndex(me.r.player)][2],me);
  if(id==='crane'&&!d.short&&me!==leader)label('Pole position',name(leader),TEAMS[teamIndex(leader.r.player)][0],leader)
 }
-function introCars72(d,time){
- const start=d.run-(d.short?.9:1.5),distance=d.short?3.5:12;
- // Same stagger on both lanes; braking never inverts row order.
+// Opening aerial unit. Each station is relative to its actual scene mark:
+// classic location, roof height (classic / Apex), dolly direction, arc, bearing.
+const STATIONS77={
+ usa:['Red Mesa control',10,10,-1,1.57,-.16],
+ france:['Vineyard château',12,10,1,1.33,.27],
+ japan:['Pagoda gardens',11,11,-1,1.68,.1],
+ gb:['Country estate',15,8,1,1.45,-.17],
+ italy:['Harbour quarter',15,9,-1,1.35,.23],
+ board_mexico:['Old plaza',8,13,-1,1.41,.21],
+ board_scotland:['Lochside keep',15,11,1,1.27,-.19],
+ board_netherlands:['Windmill fields',16,9,1,1.44,.14],
+ espana:['Hillside villas',12,14,-1,1.54,.22],
+ board_barcelona:['Observatory',12,17,1,1.19,-.25],
+ south_africa:['Tracking station',17,16,-1,1.37,.18],
+ deutschland:['Forest castle',18,13,1,1.42,-.22]
+};
+function station77(d){
+ if(d.station77)return d.station77;
+ const id=d.region||d.track.id.replace(/_pit$/,'');
+ const [name,roof,tower,sign,arc,bearing]=STATIONS77[id]||['Grand Prix',11,11,1,1.4,0];
+ const mark=apex74()&&A74.extra?.userData.scenic76;
+ const site=(mark?.position||S.usa?.landmarks?.diner||d.center||new THREE.Vector3()).clone();
+ if(!mark&&S.usa?.heightAt)site.y=S.usa.heightAt(site.x,site.z);
+ return d.station77={name:mark?.name||name,site,h:mark?tower:roof,sign,arc,yaw:mark?.angle??bearing};
+}
+function location77(d){return station77(d).name}
+function air77(d,id,k){
+ const V=THREE.Vector3,a=Math.max(.25,S.camera.aspect),pi=Math.PI,{sin,cos}=Math;
+ // Keep velocity through cuts; only ease the bank and focal changes to rest.
+ const ease=k*k*(3-2*k),u=.55*k+.45*ease;
+ if(id==='coast'){
+  const {site,h,sign,arc,yaw}=station77(d);
+  const theta=yaw+sign*arc*(u-.38),normal=new V(sin(theta),0,cos(theta));
+  const right=new V(normal.z,0,-normal.x);
+  const narrow=Math.min(1,Math.max(0,(1.08-a)/.64));
+  // Widen the lens on a phone instead of flying beyond the weather volume.
+  const haze=typeof F68!=='undefined'&&F68.wx==='fog';
+  const r=21+.64*h+17*narrow+((haze?15:31)-14*narrow)*u*u;
+  const desired=site.clone().addScaledVector(normal,r);
+  const start=9.5+h*.49+4*narrow;
+  desired.y=start+((haze?31:43)-start)*u*u;
+  // First float past the façade, then boom up and pull focus into the circuit.
+  const look=site.clone().addScaledVector(right,-Math.min(1,a)*3.4*(1-ease));
+  look.addScaledVector(d.center.clone().sub(site).clampLength(0,42),ease*ease*.32);
+  look.y=site.y+h*(.44-.32*ease);
+  return {desired,look,tilt:sign*(.054*sin(pi*(k+.2))-.018),fov:44+21*narrow+9*ease};
+ }
+ if(id==='atlas'){
+  // Solve a frustum against the actual road, including the bypass. Cache
+  // only on this reel: resizing or rotating the device re-fits immediately.
+  if(!d.rim77){
+   d.rim77=S.curve.getSpacedPoints(d.track.spacesCount*5);
+   if(d.pits&&S.line40)d.rim77.push(...S.line40.getSpacedPoints(60));
+   for(const p of d.rim77)p.sub(d.center);
+  }
+  const portrait=a<.94,side=station77(d).sign;
+  const yaw=(portrait?0:pi/2)+side*(u-.5)*(portrait?.36:.59);
+  const e=(portrait?1.30:1.21)-u*(portrait?.23:.32);
+  const back=new V(cos(e)*cos(yaw),sin(e),cos(e)*sin(yaw));
+  const right=new V(sin(yaw),0,-cos(yaw)),up=new V().crossVectors(back,right);
+  const fov=49+5*u,tan=Math.tan(fov*pi/360);
+  const x=tan*a*.895,y=tan*(portrait?.78:.735),pad=(S.roadHalf||4.5)+2;
+  let r=86;
+  for(const p of d.rim77){
+   const dist=Math.max((Math.abs(p.dot(right))+pad)/x,(Math.abs(p.dot(up))+pad)/y);
+   r=Math.max(r,p.dot(back)+dist);
+  }
+  r*=1.085-.075*u;
+  const look=d.center.clone().addScaledVector(up,-tan*r*(portrait?.025:.055));
+  return {desired:look.clone().addScaledVector(back,r),look,tilt:side*.021*(1-2*u),fov};
+ }
+ // FPV pass down the braking zone. Filter noisy board-space tangents,
+ // and bank toward the *actual* inside of this turn, not a fixed side.
+ const n=d.track.spacesCount,c=d.track.corners[d.bend].cornerLineIndex;
+ const at=t=>{const f=frac((c+t)/n);return S.curve.getPointAt(f).setY(roadHeightAt(f))};
+ const smooth=t=>at(t).multiplyScalar(.5).addScaledVector(at(t-.61),.25).addScaledVector(at(t+.61),.25);
+ // Brake the drone into the hairpin to leave time to read the road.
+ const x=-5.7+5.91*(k+.57*k*(1-k)),desired=smooth(x),look=smooth(x+2.55-.81*u);
+ const fwd=look.clone().sub(desired).setY(0).normalize(),lateral=new V(-fwd.z,0,fwd.x);
+ const incoming=smooth(-.4).sub(smooth(-2.4)).normalize();
+ const outgoing=smooth(2.2).sub(smooth(.25)).normalize();
+ const side=Math.sign(incoming.x*outgoing.z-incoming.z*outgoing.x)||1;
+ desired.addScaledVector(lateral,side*(7.5*(1-u)-1.25));
+ desired.y+=10.8+31*(1-k)*(1-k);
+ look.y+=.75;
+ return {desired,look,tilt:side*(.058-.225*sin(pi*u*.84)),fov:52+13*ease};
+}
+
+// V77 / Rolling grid. This rail is measured in chassis units, not board
+// spaces. A tight turn uses the shorter wheel path, so the inside row
+// doesn't fold into the preceding cars as it rounds the hairpin.
+function rail77(d){
+ const s=d.grid[0].r.group.scale.x,n=d.track.spacePath?.length||8*d.track.spacesCount;
+ const arc=new Float64Array(n+1),lanes=[-S.laneOff,S.laneOff];
+ let prev=lanes.map(l=>poseAt(0,l).p);
+ for(let i=1;i<=n;i++){
+  const pair=lanes.map(l=>poseAt(i/n,l).p);
+  arc[i]=arc[i-1]+Math.max(.001,Math.min(pair[0].distanceTo(prev[0]),pair[1].distanceTo(prev[1]))/s);
+  prev=pair
+ }
+ function where(u){
+  const x=frac(u)*n,i=Math.floor(x);
+  return arc[i]+(x-i)*(arc[i+1]-arc[i])
+ }
+ function point(distance){
+  const x=frac(distance/arc[n])*arc[n];
+  let a=0,b=n;
+  while(b-a>1){const j=(a+b)>>1;if(arc[j]<=x)a=j;else b=j}
+  return (a+(x-arc[a])/(arc[b]-arc[a]))/n
+ }
  for(const o of d.grid){
-  const end=d.arrival-.56+.14*Math.floor((o.pos-1)/2);
-  const k=clamp((time-start)/(end-start),0,1);
-  const u=frac(o.u-distance*(1-k)**1.38/d.track.spacesCount);
-  const r=o.r;
-  r.u=k>=1?o.u:u;
-  r.brakePhase=k>.73&&k<1?Math.sin((k-.73)*Math.PI/.27):0;
+  const {laneVal,yawFX,steerFX,brakePhase}=o.r;
+  o.saved77={laneVal,yawFX,steerFX,brakePhase};
+  o.mark77=where(o.u)
+ }
+ return {s,where,point}
+}
+function convoy77(d,time){
+ const {s,point}=d.rail77||(d.rail77=rail77(d));
+ const start=d.run-(d.short?.4:1.18);
+ for(const o of d.grid){
+  const r=o.r,row=Math.floor((o.pos-1)/2),lane=o.saved77.laneVal;
+  const end=d.arrival-(d.short?.33:.65)+row*(d.short?.075:.14)+(o.pos%2?0:.062);
+  const f=clamp((end-time)/(end-start),0,1);
+  // Constant rolling speed into a quadratic brake ramp. A small elastic
+  // gap opens between rows on approach and closes before each box.
+  const coast=.34,q=(f<coast?f*f/(2*coast):f-coast/2)/(1-coast/2);
+  const distance=q*(d.short?14:59)+Math.min(1,q*4)*(row*1.36+(o.pos%2?0:.52));
+  const phase=distance*.34+row*.9,drift=clamp(distance/6,0,1);
+  r.u=f?point(o.mark77-distance):o.u;
+  r.laneVal=lane+s*.14*drift*Math.sin(phase);
+  r.yawFX=-.043*drift*Math.cos(phase);
+  r.steerFX=-.17*drift*Math.cos(phase-.48);
+  r.brakePhase=f>0?Math.min(1,f*14,clamp((coast-f)*8,0,1)):0;
   placeCarVisual(d.preview?{id:o.key}:r.player)
  }
 }
-
-// Lens positions are in road or chassis coordinates, not baked world coordinates.
-function lens72(d,id,k){
- const V=THREE.Vector3,c=S.camera,a=c.aspect,portrait=Math.max(1,1.13/a);
- const {track,grid}=d,u=d.u,pi=Math.PI;
- const pole=grid[0].r,car=d.star.r;
- const side=t=>new V(-t.z,0,t.x),angle=(t,p,fw,up,lateral)=>p.clone().addScaledVector(t,fw).addScaledVector(side(t),lateral).addScaledVector(UP,up);
- function orbit(target,yaw,h,r,dx=0){
-  const axis=new V(Math.cos(yaw),0,Math.sin(yaw));
-  return {desired:angle(axis,target,r,h,0),look:angle(axis,target,0,0,dx)}
- }
- function rig(r,x,h,z,y=.58,fwd=0){
-  const {t}=poseAt(r.u,r.laneVal),p=r.group.position,s=r.group.scale.x,sign=r.laneVal<0?1:-1;
-  return {desired:angle(t,p,x*s,h*s,z*s*sign),look:angle(t,p,fwd*s,y*s,0)}
- }
- let fov=43,tilt=0,frame;
- if(id==='coast'){
-  // Reveal each venue around the signature building, then pan onto its track.
-  const loc=S.usa.landmarks.diner.clone(),yaw=d.bearing+.81*k;
-  loc.y=4.7-k*2;
-  const aim=loc.lerp(d.center,.1+.23*k);
-  frame=orbit(aim,yaw,16+19*k,(48-8*k)*Math.min(1.4,portrait),-6+10*k);
-  fov=55-6*k;tilt=.04*(1-k)
- }else if(id==='atlas'){
-  const rad=Math.max(d.width/a,d.depth*1.6),dist=(rad+15)*(1.38-.18*k);
-  frame=orbit(d.center,1.39+.45*k,.87*dist,.50*dist);
-  fov=53;tilt=.028*(1-2*k)
- }else if(id==='dive'){
-  const at=track.corners[d.bend].cornerLineIndex/track.spacesCount,n=track.spacesCount;
-  const pt=x=>S.curve.getPointAt(frac(at+x/n));
-  const b=pt(0),A=pt(-5.4),B=pt(-1.3);
-  const v=pt(2.8).sub(A).normalize();
-  const desired=A.lerp(B,k).addScaledVector(side(v),-9+12*k);
-  desired.y=36-19*k;
-  frame={desired,look:b.clone().lerp(pt(2.7),.72*k)};fov=58;tilt=.11*Math.sin(k*pi)
- }else if(id==='box'){
-  const {box,end,side:sg}=d.route,x=box/end;
-  const p=S.line40.getPointAt(x),t=S.line40.getTangentAt(x);
-  frame={desired:angle(t,p,-11+15*k,12-7*k,-(sg||1)*(10+3*k)*Math.min(1.42,portrait)),look:angle(t,p,0,1.3,(sg||1)*3.4)};
-  tilt=-.035*(1-k);fov=58-7*k
- }else if(id==='fly'){
-  const lead=grid[0],last=grid.at(-1);
-  const x=(lead.u-(3.8*(1-k)+2.5)/track.spacesCount),t=S.curve.getTangentAt(frac(x));
-  const p=pole.group.position.clone().lerp(last.r.group.position,.32);
-  frame={desired:angle(t,p,-14+26*k,20-8*k,d.flySide*(16-4*k)),look:p};tilt=.075-.09*k;fov=55
- }else if(id==='tail'){
-  const r=grid.at(-1).r;
-  frame=rig(r,(-3.23-k*1.35)*Math.min(1.42,portrait),.73+.42*k,.18+1.42*k,.64,-1.68);
-  fov=51+8*k
- }else if(id==='roll'){
-  // Wheels to three-quarter: stay outside the row, below the timing bridge.
-  frame=rig(car,-.48+3.42*k,.63+.87*k,2.36+1.64*k+(.38+.95*k)*(portrait-1),.61,.13+.69*(1-k));
-  tilt=-.068*(1-k);fov=58-7*k
- }else if(id==='crane'){
-  const p=pole.group.position.clone().lerp(grid.at(-1).r.group.position,.44);
-  const t=S.curve.getTangentAt(frac(pole.u)),m=Math.min(d.rows*4.4+12,30);
-  frame={desired:angle(t,p,-m*(1.3-.83*k),m*(.84+.37*k),-9+14*k),look:p};
-  fov=56;tilt=.06*(1-k)
- }else{
-  const {p,t}=poseAt(pole.u,0),s=pole.group.scale.x;p.y=pole.group.position.y;
-  const v=Math.min(1.86,portrait);
-  frame={desired:angle(t,p,(8.7-2.6*k)*s*v,(2.15-1.19*k)*s,(.6-.58*k)*s),look:angle(t,p,-.25*s,(.66+.15*k)*s,0)};
-  fov=48-5*k
- }
- c.fov=fov;d.roll=tilt;
- return frame
+function resetConvoy77(d){
+ if(!d.rail77)return;
+ for(const o of d.grid)Object.assign(o.r,o.saved77,{u:o.u,lastPos:null});
+ if(typeof resetDynamics74==='function')resetDynamics74();
+ d.rail77=null
 }
+function gridLens77(d,id,k){
+ const {grid,rail77:{s,point,where}}=d,pole=grid[0].r,tail=grid[grid.length-1].r;
+ const port=clamp(1/Math.max(.32,S.camera.aspect)-.86,0,1.68),sg=d.flySide||1;
+ const ease=k*k*(3-2*k),pi=Math.PI;
+ const push=(p,t,x,h,z)=>p.clone().addScaledVector(t,x*s).addScaledVector(UP,h*s)
+  .addScaledVector(new THREE.Vector3(t.z,0,-t.x),z*s);
+ // A chord makes camera pans continuous across the sampled road tangents.
+ const heading=(r,gap)=>{const u=where(r.u);return S.curve.getPointAt(point(u+gap)).sub(S.curve.getPointAt(point(u-gap))).normalize()};
+ const at=(r,x,y,z)=>push(r.group.position,heading(r,1.06),x,y,z);
+ let desired,look,tilt=0,fov=55;
+ if(id==='fly'||id==='crane'){
+  const fly=id==='fly',a=pole.group.position,b=tail.group.position;
+  const span=a.distanceTo(b)/s,t=heading(pole,fly?6:3);
+  if(span>5)t.lerp(a.clone().sub(b).normalize(),.67).normalize();
+  const pivot=a.clone().lerp(b,fly?.56-.19*k:.48);
+  const yaw=fly?2.89-2.14*k:2.41+.98*k;
+  const radius=fly?23-11*k+span*.33:11+span*.66-4*k;
+  const height=fly?24-12*k+span*.26:9+6*k+span*.45;
+  desired=push(pivot,t,Math.cos(yaw)*radius,height*(1+port*.25),sg*Math.sin(yaw)*radius);
+  look=push(pivot,t,fly?3-2*k:.9,.48,0);
+  tilt=sg*(fly?.098-.18*k:.066*(1-k));
+  fov=(fly?53+5*k:54-6*k)+port*10
+ }else if(id==='tail'){
+  // Cable cam tucked behind the last axle, rising to reveal the pack.
+  const lane=tail.laneVal/s,back=3.91+2.04*k+port*.94;
+  const u=point(where(tail.u)-back);
+  desired=poseAt(u,s*lane*(1.12-.97*ease)).p;
+  desired.y=roadHeightAt(u)+s*(.56+1.38*k*k);
+  look=at(tail,-1.46+1.62*k,.59+.26*k,-lane*.46*ease);
+  tilt=.045*Math.sign(lane)*Math.sin(k*pi);fov=56+3*k+port*13
+ }else if(id==='roll'){
+  // Close wheel reveal into a reverse tracking shot. The lens stays on
+  // the paved shoulder, never beyond the fence, even in portrait.
+  const hero=(d.star||grid[0]).r,side=Math.sign(hero.laneVal)||1;
+  const x=-1.57+4.51*k,z=side*(1.68+.24*Math.sin(pi*k));
+  desired=at(hero,x,.64+1.14*ease+port*.38,z);
+  look=at(hero,-1.12+1.93*k,.57+.14*k,.53*side*(1-k));
+  tilt=-side*.066*(1-k);fov=67-8*k+port*15
+ }else{
+  // The lens glides just under the timing gantry and settles on pole.
+  const t=heading(pole,2),mid=poseAt(pole.u,0).p;
+  mid.y=pole.group.position.y;
+  desired=push(mid,t,8.68-3.12*ease+port*2.42,2.03-1.19*ease,sg*(1.87-1.79*ease));
+  look=push(mid,t,-.44+.71*k,.68+.08*k,sg*.25*(1-k));
+  fov=47+3*k+port*12
+ }
+ return {desired,look,tilt,fov}
+}
+
+// V77 mobile pneumatic team. Seven shared batches, including contact patches.
+// All motion is local to the service tableau and never edits the race car rig.
+function unit77(){
+ const T=THREE,crew=new T.Group(),obj=new T.Object3D(),col=new T.Color(),up=new T.Vector3(0,1,0);
+ crew.name='Grid team / flyaway kit';S.scene.add(crew);
+ const pi=Math.PI,{sin}=Math,v=(...p)=>new T.Vector3(...p);
+ const cloth=new T.MeshStandardMaterial({roughness:.74});
+ const gloss=new T.MeshStandardMaterial({roughness:.25,metalness:.23,envMap:S.envMap||null});
+ const visor=new T.MeshStandardMaterial({roughness:.14,metalness:.55,envMap:S.envMap||null});
+ const profile=pts=>new T.LatheGeometry(pts.map(pair=>new T.Vector2(...pair)),14);
+ function batch(name,geo,mat,max){
+  const mesh=new T.InstancedMesh(geo,mat,max);
+  mesh.name=name;mesh.frustumCulled=false;mesh.castShadow=mat===cloth;
+  mesh.count=0;mesh.setColorAt(0,col);crew.add(mesh);
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.instanceColor.setUsage(T.DynamicDrawUsage);
+  return (p,w,h,d,c,q)=>{
+   obj.position.copy(p);obj.scale.set(w,h,d);
+   if(q)obj.quaternion.copy(q);else obj.quaternion.identity();
+   obj.updateMatrix();mesh.setMatrixAt(mesh.count,obj.matrix);
+   mesh.setColorAt(mesh.count++,col.set(c))
+  }
+ }
+ const pad=batch('Gloves • boots • padding',new T.SphereGeometry(1,12,8),cloth,65);
+ const cap=batch('Striped crash shells',new T.SphereGeometry(1,18,12),gloss,19);
+ const glass=batch('Smoked visors',new T.SphereGeometry(1,18,7,pi-.07,pi+.14,1.06,.94),visor,6);
+ const suit=batch('Quilted Nomex',profile([[0,-.54],[.64,-.49],[.93,-.38],[1,-.17],[.9,.29],[.74,.49],[0,.53]]),cloth,45);
+ const barrel=batch('Pneumatics • reflectors',new T.CylinderGeometry(1,1,1,12),gloss,52);
+ const tyre=batch('Grooved slicks',profile([[.23,-.139],[.319,-.14],[.348,-.1],[.35,-.035],[.334,-.031],[.35,-.026],[.35,.026],[.334,.031],[.35,.035],[.348,.1],[.319,.14],[.23,.139],[.23,-.139]]),cloth,4);
+ const plane=new T.PlaneGeometry(1,1).rotateX(-pi/2);
+ const contact=batch('Contact',plane,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  vertexShader:'varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.012,.009,.016,.65*(1.-smoothstep(.06,.51,length(v))));}'
+ }),8);
+ const axis=new T.Vector3(),q=new T.Quaternion(),p=new T.Vector3();
+ function link(draw,a,b,w,color,d=w){
+  const l=axis.subVectors(b,a).length();q.setFromUnitVectors(up,axis.normalize());
+  draw(p.lerpVectors(a,b,.5),w,l,d,color,q)
+ }
+ const dark=0x080b11,ink=0x191e27,amber=0xf58a13,silver=0x919da5,ivory=0xf7edd1;
+ const tilt=(x,y,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'));
+ const rim=tilt(pi/2,0);
+ crew.userData.cue=(r,k)=>{
+  const c=r.group,colors=c.userData.damage31?.paint;
+  const paint=colors?.[0]?.color||new T.Color(r.player.color.css).convertSRGBToLinear();
+  const stripe=colors?.[1]?.color||ivory;
+  crew.position.copy(c.position);crew.quaternion.copy(c.quaternion);crew.scale.copy(c.scale);
+  for(const m of crew.children)m.count=0;
+  for(let i=0;i<5;i++){
+   const boss=i===4,side=i%2?1:-1,x=i<2?-1.06:1.01;
+   const u=k+.017*sin(i*2.3),e=Math.max(0,Math.min(1,u/.23,(1-u)/.23)),work=e*e*(3-2*e);
+   const release=Math.max(0,Math.min(1,(u-.353)*9,(.627-u)*9)),pulse=sin(u*164);
+   const y=boss?.9:.86-.47*work+.014*sin(15*u);
+   const z=2.11-.33*work+.078*release;
+   // All five skeletons face local -Z. The marshal stays behind the rear bumper.
+   const base=boss?v(-3.05+.21*work,y,.23):v(x,y,z*side);
+   const yaw=boss?-pi/2:side>0?0:pi,lean=boss?.04+.17*work:.17+.52*work-.17*release;
+   const dir=tilt(0,yaw),spine=tilt(-lean,yaw);
+   const foot=(a,b,d)=>v(a,b-y,d).applyQuaternion(dir).add(base);
+   const body=(a,b,d)=>v(a,b,d).applyQuaternion(spine).add(base);
+   const jacket=boss?stripe:paint,trim=boss?paint:stripe;
+   contact(foot(0,.014,0),1.03,1,1.13,ivory);
+   pad(base,.21,.143,.16,ink,spine);
+   link(suit,body(0,.5,0),body(0,.01,0),.24,jacket,.167);
+   link(barrel,body(0,.056,0),body(0,.111,0),.217,dark,.166);
+   link(barrel,body(0,.31,0),body(0,.36,0),.246,trim,.174);
+   const helmet=body(0,.629,-.054),nod=tilt(-lean*.76-.066*sin(u*16),yaw+.15*sin(u*8));
+   const head=(a,b,d)=>v(a,b,d).applyQuaternion(nod).add(helmet);
+   cap(helmet,.187,.19,.204,trim,nod);
+   cap(helmet,.046,.194,.211,jacket,nod);
+   cap(head(0,-.092,-.079),.151,.09,.154,trim,nod);
+   glass(head(0,-.003,-.014),.192,.188,.218,0x102335,nod);
+   const hammer=work>.96&&release<.08?.008*pulse:0;
+   const tool=(a,b,d)=>foot(a,(i<2?.35:.33)+.53*(1-work)+b+hammer,1.17+.48*(1-work)+.16*release+d-z);
+   if(!boss){
+    link(barrel,tool(0,0,-.226),tool(0,0,.122),.038,silver);
+    link(barrel,tool(0,0,-.11),tool(0,0,-.05),.061,dark);
+    link(barrel,tool(0,0,-.052),tool(0,0,.115),.085,amber);
+    link(barrel,tool(0,0,.045),tool(0,-.173,.106),.045,ink);
+    link(barrel,tool(-.154,.006,-.022),tool(.036,.006,-.022),.031,dark);
+    cap(tool(0,.081,.012),.03,.016,.052,work>.97&&pulse>0?ivory:dark,dir);
+   }
+   for(const sign of [-1,1]){
+    const h=boss?0:work,raised=sign>0;
+    const knee=foot(.182*sign,.469-(raised?.077:.357)*h,-.073-(raised?.225:.094)*h);
+    const boot=foot(.18*sign,.086,(raised?-.174:.223)*h);
+    link(suit,body(sign*.106,0,0),knee,.124,ink);
+    link(suit,knee,boot,.095,ink);
+    pad(knee,.108,.11,.11,dark);
+    pad(boot,.098,.083,.161,dark,dir);
+    const shoulder=body(sign*.201,.39,0);
+    const salute=.5-.5*Math.cos(pi*Math.max(0,Math.min(1,(k-.66)/.25)));
+    const hand=boss?body(sign*(.51-.22*salute),.32+.62*salute,-.25):
+      raised?tool(.018,-.11,.091):tool(-.116,.012,-.022);
+    const elbow=shoulder.clone().lerp(hand,.49).add(v(sign*.149,-.093,.128).applyQuaternion(dir));
+    pad(shoulder,.113,.104,.11,jacket);
+    link(suit,shoulder,elbow,.102,jacket);
+    pad(elbow,.09,.09,.09,trim);
+    link(suit,elbow,hand,.087,jacket);
+    pad(hand,.077,.074,.092,dark,dir)
+   }
+   if(i<2){
+    const spare=foot(.61,0,.06);
+    const pt=(b,d)=>v(spare.x,.351+b,spare.z+d);
+    contact(v(spare.x,.013,spare.z),.75,1,.54,ivory);
+    tyre(pt(0,0),1,1,1,dark,rim);
+    barrel(pt(0,0),.243,.285,.243,silver,rim);
+    barrel(pt(0,0),.213,.297,.213,ink,rim);
+    barrel(pt(0,0),.073,.328,.073,amber,rim)
+   }
+  }
+  for(const m of crew.children)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+ };
+ return crew
+}
+
+function wrap77(d){
+ d.serviceActive77=false;
+ if(d.unit77){clearGroup(d.unit77);d.unit77=null}
+ A74.extra?.userData.crew75?.(null);
+ A74.extra?.userData.flushSpray75?.();
+ d.star.r.lastPos=null
+}
+function service77(d,k){
+ const {route,track}=d,r=d.star.r,c=r.group,s=c.scale.x;
+ const u=route?route.box/route.end:frac((track.finishIndex-1.48)/track.spacesCount);
+ const path=route?S.line40:S.curve,p=path.getPointAt(u),t=path.getTangentAt(u);
+ p.y=route?.16:roadHeightAt(u)+.12;
+ t.y=0;t.normalize();
+ c.position.copy(p);c.rotation.y=Math.atan2(-t.z,t.x);
+ r.lastPos=null;r.motion=r.braking=r.brakePhase=r.steerFX=r.yawFX=0;
+ d.serviceActive77=true;d.crewTime77=k;
+ if(!apex74()){
+  if(!d.unit77)d.unit77=unit77();
+  d.unit77.userData.cue(r,k)
+ }
+ const port=clamp(1.35-S.camera.aspect,0,1),side=new THREE.Vector3(-t.z,0,t.x).multiplyScalar(-(route?.side||1));
+ const at=(x,y,z)=>p.clone().addScaledVector(t,x*s).addScaledVector(side,z*s).add(new THREE.Vector3(0,y*s,0));
+ const reach=1+.42*port;
+ const desired=route?at((5.2-8.5*k)*reach,(3.9-1.6*k)*reach,(5.55+.42*Math.sin(k*Math.PI))*reach):
+  at((6.75-1.9*k)*reach,(4.45-1.35*k)*reach,3.35-1.9*k);
+ return {desired,look:at(.5-k,.71,.13),tilt:.043*(1-2*k),fov:49+23*port+2*k}
+}
+function lens72(d,id,k){
+ const lens=id==='box'?service77(d,k):['coast','atlas','dive'].includes(id)?air77(d,id,k):gridLens77(d,id,k);
+ d.roll=lens.tilt||0;S.camera.fov=lens.fov;
+ return lens
+}
+
 function score72(d,id,duration){
  const play=(name,gain=1,opts={})=>sfx72(name,{intro:true,gain,...opts});
  if(id==='coast'){play('drone',.92,{seconds:duration+.6,pan:-.4,endPan:.33});play('hit',.42)}
@@ -18685,7 +18951,12 @@ function frame72(d,dt){
  if(d.time>=d.total){d.finish();return}
  const cut=d.cuts.find(v=>d.time<v.start+v.sec)||d.cuts.at(-1);
  const {id,sec}=cut, k=clamp((d.time-cut.start)/sec,0,1);
- if(cut!==d.cut){d.cut=cut;d.hold=d.short?.24:.46;title72(d,id);score72(d,id,sec)}
+ if(cut!==d.cut){
+  if(d.cut&&['box','fly','line'].includes(id)&&!USAP.prefs.reduced){
+   const wipe=usaMake('i','splice77');d.el.append(wipe);
+   wipe.animate([{transform:'translateX(-110%) skewX(-21deg)'},{transform:'translateX(480%) skewX(-21deg)'}],{duration:355,easing:'cubic-bezier(.37,.1,.6,.99)'}).onfinish=()=>wipe.remove()
+  }
+  GT.captured=false;d.cut=cut;d.hold=d.short?.24:.46;title72(d,id);score72(d,id,sec)}
  d.meter.style.transform='scaleX('+d.time/d.total+')';
  if(id==='atlas')d.trace.style.strokeDashoffset=1-Math.min(1,k*1.18);
  if(id==='line'){
@@ -18696,7 +18967,8 @@ function frame72(d,dt){
    else if(num>0)sfx72('light',{intro:true,rate:.88+num*.042})
   }
  }
- introCars72(d,d.time);
+ if(d.serviceActive77&&id!=='box')wrap77(d);
+ convoy77(d,d.time);
  const c=S.camera,holder=$('#gl');
  c.aspect=holder.clientWidth/Math.max(1,holder.clientHeight);
  const {desired,look}=lens72(d,id,k);
@@ -18711,9 +18983,11 @@ function start72(preview=false,returnToStudio=null){
  const generation=USA.generation,track=TABLE.track;
  const grid=[...S.cars.entries()].map(([key,r],i)=>({r,key,pos:preview?i+1:r.player.startGrid52,u:r.u,visible:r.group.visible})).sort((a,b)=>a.pos-b.pos);
  const short=!preview&&usaMode()==='brief',pits=!!(track.pit40&&S.line40),region=track.id.replace(/_pit$/,'');
- const d=reel72={...plan72(short,pits),preview,short,pits,track,grid,rows:Math.ceil(grid.length/2),route:pits?route62(track):null,time:0,last:0,zoom:S.camera.zoom,fov:S.camera.fov,lit:0};
+ const d=reel72={...plan72(short,pits),region,preview,short,pits,track,grid,rows:Math.ceil(grid.length/2),route:pits?route62(track):null,time:0,last:0,zoom:S.camera.zoom,fov:S.camera.fov,lit:0};
  const finish=(resume=true)=>{
   if(reel72!==d)return;
+  if(d.serviceActive77)wrap77(d);
+  resetConvoy77(d);
   reel72=null;USA.shot=null;USA.introDone=null;
   document.body.classList.remove('film72');d.abort?.abort();d.el?.remove();
   if(HEADER72())HEADER72().hidden=false;
@@ -18744,6 +19018,7 @@ function start72(preview=false,returnToStudio=null){
   for(const o of grid){o.r.motion=0;o.r.lastPos=null;o.r.group.visible=true}
   S.camera.zoom=1;S.cam.keys={};
   if(TABLE.guideMesh)TABLE.guideMesh.visible=false;
+  if(apex74()&&!A74.extra)world69();
   setupFilm72(d);
   d.center=d.bounds.getCenter(new THREE.Vector3());d.width=d.bounds.max.x-d.bounds.min.x;d.depth=d.bounds.max.z-d.bounds.min.z;
   const curve=S.curve,v=curve.getPointAt(.85),t=curve.getTangentAt(.85);
@@ -20087,8 +20362,10 @@ function packReset75(){
 function packUpdate75(){
  const u=A74.extra.userData,cut=INK.cut;
  u.spray75(1/60,USA.time,!!INK.pave32?.wet,!!INK.pave32?.heavy);
+ if(reel72?.serviceActive77&&!u.crew75)crewpack75(A74.extra);
  if(!u.crew75)return;
- if(run75?.kind==='pit')u.crew75(run75.list[0].r,Math.min(.999,run75.t/12));
+ if(reel72?.serviceActive77)u.crew75(reel72.star.r,reel72.crewTime77);
+ else if(run75?.kind==='pit')u.crew75(run75.list[0].r,Math.min(.999,run75.t/12));
  else if(F68.studio&&F68.index===3&&!run75&&!reel72)u.crew75(S.cars.get('preview0'),.338);
  else if(!TABLE.preview&&cut?.kind==='crew42'&&cut.pl){
    u.crew75(S.cars.get(cut.pl.id),clamp((performance.now()-cut.at)/cut.life,0,1));
@@ -20163,7 +20440,7 @@ function labels74(){
  const d=$('#drive75');if(d){d.hidden=!apexCircuit76()||A74.fallback;$('#kit75').hidden=d.hidden}const g=$('#wipe74');if(g)g.hidden=!apexCircuit76()||A74.fallback||!['apex','gt'].includes(mode69())
 }
 function settings74(box){
- box.querySelector('small').textContent='GT Apex / World Tour v76 • All 12 circuits and their pit lanes. Use High detail for full shadows and lens effects.';
+ box.querySelector('small').textContent='GT Apex / On the Grid v77 • All 12 circuits and their pit lanes. Use High detail for full shadows and lens effects.';
  const t=usaMake('button','meter74');t.type='button';
  function status(){t.textContent='Performance monitor   /   '+(A74.readout?'On':'Off');t.setAttribute('aria-pressed',String(A74.readout))}
  t.onclick=()=>{meter74(!A74.readout);status()};status();box.append(t)
