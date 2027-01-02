@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<title>REDLINE 2086 / v75 • GT Apex / Works Edition</title>
+<title>REDLINE 2086 / v76 • GT Apex / World Tour</title>
 <meta name="theme-color" content="#112a27">
 
 
@@ -3487,7 +3487,7 @@ body:has(#cover) #meter74,body:has(#resultsOverlay:not(.hidden)) #meter74{displa
 
 <script>
 if(!/iPhone|iPod|Android|iPad/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>0&&/Macintosh/i.test(navigator.userAgent))&&new URLSearchParams(location.search).get('lite')!=='1'){
- document.write('<script src="desktop/works75.js"><\/script>');
+ document.write('<script src="desktop/works76.js"><\/script>');
 }
 </script>
 <script>
@@ -9551,15 +9551,15 @@ function updateCircuitPreview(){
   $('#previewName').textContent=track.name;$('#previewMeta').textContent=`${track.spacesCount} spaces  ·  ${track.corners.length} corner gates  ·  ${SETUP.laps} ${SETUP.laps===1?'lap':'laps'}`;
   if((!PHONE&&(!INK.on||INK.cover))||PHONE&&(phoneState.title||INK.cover||!$('#gl').clientWidth))return;
   const key=track.id+JSON.stringify(SETUP.seats.map(s=>s.colorIdx))+(F68.studio?':'+teamPack75+':'+(+wetPack75):'');if(key===previewTrackKey)return;
-  if(TABLE.preview&&TABLE.track===track&&S.carsGroup&&((PHONE&&!F68.studio)||(F68.studio&&america74()&&canApex74()&&!!INK.pave32?.wet===wetPack75))){
+  if(TABLE.preview&&TABLE.track===track&&S.carsGroup&&((PHONE&&!F68.studio)||(F68.studio&&apexCircuit76()&&canApex74()&&!!INK.pave32?.wet===wetPack75))){
     if(F68.studio){
-      packReset75();resetDynamics74();GT.cars.clear();if(GT.materials)GT.materials.length=0;GT.focus=null;
+      GT.captured=false;packReset75();resetDynamics74();GT.cars.clear();if(GT.materials)GT.materials.length=0;GT.focus=null;
     }
     if(F68.ready){F68.contact.length=0;F68.swap.length=F68.worldCount}
     clearGroup(S.carsGroup);S.cars.clear();S.carsGroup=new THREE.Group();S.scene.add(S.carsGroup);
   }else buildWorld(track,{preview:true});
   seatsPack75().forEach((seat,i)=>{
-    const no=F68.studio&&teamPack75>=0&&america74()?seat.colorIdx+1:i+1;
+    const no=F68.studio&&teamPack75>=0&&apexCircuit76()?seat.colorIdx+1:i+1;
     const mesh=(PHONE&&!TABLE.fallback?mapCar34:buildUSACar)(CAR_COLORS[seat.colorIdx%CAR_COLORS.length].hex,no);mesh.scale.setScalar(S.laneOff*.67);
     const u=frac((track.finishIndex-1-Math.floor(i/2)+.5)/track.spacesCount),pose=poseAt(u,laneOffsetVal(i%2));mesh.position.copy(pose.p);mesh.position.y=roadHeightAt(u)+.12;mesh.rotation.y=Math.atan2(-pose.t.z,pose.t.x);S.carsGroup.add(mesh);
     finishCar68(mesh);S.cars.set('preview'+i,{group:mesh,u,laneVal:laneOffsetVal(i%2),spin:0,number:no,player:{color:CAR_COLORS[seat.colorIdx%CAR_COLORS.length],name:seat.name}});
@@ -9708,7 +9708,7 @@ function yard57(track,{mesh,box,at,board,mat,roadMat,landmarks,flag},works){
    const o=box(.15,.012,6.12*pitWidth(i-.5),m,0,0,0,unit(i-.5));o.castShadow=false;
    if(i!==cfg.box)for(const d of [-1,1])box(1.4,.012,.19,m,-.45,.008,.49*d,g).rotation.y=.75*d;
    else{
-    const pad=track.id==='usa_pit'?mat.red.clone():mat.red;if(pad!==mat.red)pad.name='bay74';strip(-2.8,2.8,.125,pad,cfg.box-.45,cfg.box+.45);
+    const pad=(track.id==='usa_pit'||canApex74())?mat.red.clone():mat.red;if(pad!==mat.red)pad.name='bay74';strip(-2.8,2.8,.125,pad,cfg.box-.45,cfg.box+.45);
     for(const d of [-1,1])box(.18,.025,5.6,mat.white,3*d,.01,0,g)
    }
    if(Math.abs(i-cfg.box)===1)strip(-2.73,2.73,.121,mat.amber,i-.41,i+.41);
@@ -10444,8 +10444,8 @@ let garageActive31=false;
 function garage31(){
  if(garageActive31)return;
  const d=printDialog('Garage  /  Bodywork','garage31'),sec=usaMake('section'),ui=usaMake('div','selector31'),pick=usaMake('select'),cv=usaMake('canvas'),frame=usaMake('div','frame31'),controls=usaMake('div','levels31'),copy=usaMake('div','note31');
- const sky=SKY31[SETUP.trackId]||SKY31.usa,ctx=cv.getContext('2d'),buttons=[];
- const works=canApex74()&&['usa','usa_pit'].includes(SETUP.trackId);
+ const sky=SKY31[SETUP.trackId.replace(/_pit$/,'')]||SKY31.usa,ctx=cv.getContext('2d'),buttons=[];
+ const works=canApex74()&&apexCircuit76(SETUP.trackId);
  let index=SETUP.seats[0]?.colorIdx||0,stage=0,yaw=-.69,model,last=0,raf=0,active=false,x0=0,stamp='',scene,cam,wall;
  const fixed=USAP.prefs.reduced||matchMedia('(prefers-reduced-motion:reduce)').matches;
  const renderer=S.renderer,webgl=!TABLE.fallback&&!phoneState.lost&&typeof renderer?.getContext==='function';
@@ -17541,7 +17541,7 @@ function finish68(m,kind,root){
      `:`
       diffuseColor.rgb*=(.8+.2*ridges68+.093*bands68)*(.61+.39*smoothstep(-.2,1.4,pressCoord.y));`))
     }
-    sh.fragmentShader=noise68+fs;shader71(sh,kind,wet);if(ultra69())terrain69(sh,kind,wet);if(apex74())pbr74(sh,kind,wet)
+    sh.fragmentShader=noise68+fs;shader71(sh,kind,wet);if(ultra69())terrain69(sh,kind,wet);if(apex74()){pbr74(sh,kind,wet);if(F68.palette)surface76(sh,kind,wet)}
    }
   }
   m.needsUpdate=true
@@ -17609,7 +17609,9 @@ function draw68(){
   l.position.copy(f.sun).multiplyScalar(218).add(center);
   if(sh.camera.right!==span){Object.assign(sh.camera,{left:-span,right:span,top:span,bottom:-span});sh.camera.updateProjectionMatrix()}
  }
- if(apex74()&&c.position.y<48&&F68.wx!=='fog'){
+ if(apex74()&&c.position.y<48&&F68.palette){
+    const fog=S.scene.fog;fog.near=f.wx==='fog'?7:f.grey?13:19;fog.far=f.wx==='fog'?88:f.grey?188:325-f.palette.clouds*98;
+   }else if(apex74()&&c.position.y<48&&F68.wx!=='fog'){
     S.scene.fog.near=F68.grey?8:12;S.scene.fog.far=F68.grey?164:219;
    }
    if(apex74()&&c.position.y<48)(A74.reverse??=rearPack75()).prepare(r,c);
@@ -17642,7 +17644,7 @@ function cover68(el){
  if(!capable68())return;
  const b=usaMake('button','','');b.id='demo68';
  b.innerHTML=canApex74()?'<i></i> Apex <span>/</span> Showroom <b>↗</b>':'<i></i> World <span>/</span> Showroom <b>↗</b>';
- el.append(b);b.onclick=()=>{el.querySelector('#raceSetup').click();studio68();if(america74()&&canApex74()&&!apex74()){A74.switching=true;try{choose69('apex')}finally{A74.switching=false}}}
+ el.append(b);b.onclick=()=>{el.querySelector('#raceSetup').click();studio68();if(apexCircuit76()&&canApex74()&&!apex74()){A74.switching=true;try{choose69('apex');if(F68.palette)$('#tour71').onchange()}finally{A74.switching=false}}}
 }
 function studio68(){
  const f=F68;
@@ -17661,8 +17663,8 @@ function studio68(){
  pick.onchange=()=>{wetPack75=false;previewTrackKey='';pit=null;angle(f.index)};
  let pit=null;
  const angle=i=>{
-  if(run75)endDrive75();leaveCompare74();f.index=(i+views.length)%views.length;f.pitch=f.yaw=0;f.zoom=1;
-  if(f.index===3&&GT.mode==='apex'&&pick.value==='usa'){f.pitch=-.108;f.zoom=.875}
+  if(run75)endDrive75();leaveCompare74();GT.captured=false;f.index=(i+views.length)%views.length;f.pitch=f.yaw=0;f.zoom=1;
+  if(f.index===3&&GT.mode==='apex'){f.pitch=-.108;f.zoom=.875}
   const lane=f.index>=3;
   if(pit!==lane){
    pit=lane;
@@ -17678,9 +17680,19 @@ function studio68(){
    }
   }
   const u=f.index===2?.318:pick.value==='japan'?.037:.083;
+  if(f.index===0&&f.palette&&apex74()&&!A74.extra)world69();
+  const scenic=A74.extra?.userData.scenic76;
+  if(f.index===0&&scenic&&apex74()){f.yaw=.25;f.pitch=-.07;f.zoom=1.068;views[0]=scenic.name}
+  else if(f.index===0)views[0]=SKY31[pick.value][0];
+  const uView=f.index===0&&scenic&&apex74()?scenic.u:u;
   const boxU=lane?route62(TABLE.track).box/route62(TABLE.track).end:0;
-  const r=S.cars.get('preview0'),p=f.index===3?{p:S.line40.getPointAt(boxU),t:S.line40.getTangentAt(boxU)}:poseAt(u,0);
-  for(const [id,other] of S.cars)other.group.visible=other===r||f.index===4;r.group.position.copy(p.p);r.group.position.y=f.index===3?.16:roadHeightAt(u)+.092;r.group.rotation.y=Math.atan2(-p.t.z,p.t.x);
+  const r=S.cars.get('preview0'),p=f.index===3?{p:S.line40.getPointAt(boxU),t:S.line40.getTangentAt(boxU)}:poseAt(uView,0);
+  for(const [id,other] of S.cars)other.group.visible=other===r||f.index===4;r.group.position.copy(p.p);r.group.position.y=f.index===3?.16:roadHeightAt(uView)+.092;r.group.rotation.y=Math.atan2(-p.t.z,p.t.x);
+  if(f.index===4){
+    const grid=poseAt(r.u,r.laneVal);
+    r.group.position.copy(grid.p);r.group.position.y=roadHeightAt(r.u)+.12;
+    r.group.rotation.y=Math.atan2(-grid.t.z,grid.t.x)
+  }
   f.axis=p.t;f.focus=r.group;
   el.querySelector('small').textContent='0'+(f.index+1)+' / 05     '+(lane?'PIT STOPS':'GRAND PRIX');
   el.querySelector('.nav68 strong').textContent=views[f.index];
@@ -17713,6 +17725,10 @@ function studioCamera68(dt){
  const sky=f.index===4,mid=sky?new THREE.Vector3():f.focus.position.clone().add(new THREE.Vector3(0,h*k,0));
  const d=(sky?Math.max(1.56,1.93/c.aspect):k*Math.max(1,1.015/c.aspect))*f.zoom;
  const off=sky?new THREE.Vector3(x,y,z):t.clone().multiplyScalar(x).addScaledVector(v,z).setY(y-h);
+ if(!f.index&&f.palette&&apex74()&&A74.extra?.userData.scenic76){
+    const lift=['board_barcelona','south_africa','deutschland','board_mexico'].includes(f.region)?.42:.275;
+    mid.y+=k*lift;off.y-=k*lift
+ }
  const len=off.length(),theta=Math.atan2(off.z,off.x)+f.yaw,phi=clamp(Math.asin(off.y/len)+f.pitch,.04,1.55);
  c.position.copy(mid).addScaledVector(new THREE.Vector3(Math.cos(theta)*Math.cos(phi),Math.sin(phi),Math.sin(theta)*Math.cos(phi)),d*len);
  S.cam.look.copy(mid);c.lookAt(mid);c.updateProjectionMatrix();c.updateMatrixWorld();
@@ -20042,10 +20058,13 @@ function canApex74(){
  const r=S.renderer;
  return !!r.extensions.has('EXT_color_buffer_float')&&r.capabilities.maxTextureSize>=4096
 }
-function america74(){return TABLE.track?.id==='usa'||TABLE.track?.id==='usa_pit'}
-function apex74(){return GT.mode==='apex'&&F68.on&&F68.ready&&america74()&&!A74.fallback&&canApex74()}
+function apexCircuit76(id=TABLE.track?.id){
+ const base=(id||'').replace(/_pit$/,'');
+ return base==='usa'||Object.prototype.hasOwnProperty.call(tour71,base)
+}
+function apex74(){return GT.mode==='apex'&&F68.on&&F68.ready&&apexCircuit76()&&!A74.fallback&&canApex74()}
 function preload74(){
- if(!canApex74()||!america74()||GT.mode!=='apex')return Promise.resolve();
+ if(!canApex74()||!apexCircuit76()||GT.mode!=='apex')return Promise.resolve();
  if(A74.tex)return A74.tex.ready;
  const tex=A74.tex={},jobs=[];
  for(const [id,src] of [['cloud','assets/34/morning74.webp'],['grip','assets/34/grip74.webp']]){
@@ -20097,10 +20116,17 @@ function switchWorld74(on){
  for(const m of GT.stdDesert||[])m.visible=!on;
  if(on&&!A74.extra){
    preload74();
-   A74.extra=new THREE.Group();A74.extra.name='APEX / Red Mesa';GT.group.add(A74.extra);
-   A74.standard=GT.sky.material;A74.sky=sky74();
-   dress74(A74.extra);pits74(A74.extra);canyon75(A74.extra);verge75(A74.extra);
-   spraypack75(A74.extra);if(TABLE.track.id==='usa_pit')crewpack75(A74.extra);
+   A74.extra=new THREE.Group();A74.extra.name='APEX / '+TABLE.track.name;GT.group.add(A74.extra);
+   A74.standard=GT.sky.material;
+   if(F68.palette){
+     A74.sky=worldSky76(A74.standard);
+     regional76(A74.extra);verge76(A74.extra);
+     if(TABLE.track.pit40)pits76(A74.extra)
+   }else{
+     A74.sky=sky74();
+     dress74(A74.extra);pits74(A74.extra);canyon75(A74.extra);verge75(A74.extra)
+   }
+   spraypack75(A74.extra);if(TABLE.track.pit40)crewpack75(A74.extra);
  }
  if(A74.extra){
   A74.extra.visible=on;
@@ -20109,6 +20135,7 @@ function switchWorld74(on){
  }
 }
 function light74(){
+ if(F68.palette)return light76();
  A74.extra?.userData.canyonView75?.(S.camera);
  const f=F68,light=S.dirLight,high=S.camera.position.y>=48,grey=f.grey,storm=f.wx==='storm';
  // Blue sky fill, red rock bounce and a warm low key. Keep distant terrain legible from above.
@@ -20129,14 +20156,14 @@ function labels74(){
   const requested=GT.mode==='apex'&&canApex74()&&!demo?'apex':mode69();
   b.setAttribute('aria-pressed',String(m===requested));
   if(m==='apex'&&demo){
-    b.disabled=!america74()||A74.fallback;
-    b.title=b.disabled?'GT Apex is available for USA and USA: Pit Stops':'High-end desktop renderer'
+    b.disabled=!apexCircuit76()||A74.fallback;
+    b.title=b.disabled?'GT Apex needs compatible desktop graphics':'High-end desktop renderer'
   }
  }
- const d=$('#drive75');if(d){d.hidden=!america74()||A74.fallback;$('#kit75').hidden=d.hidden}const g=$('#wipe74');if(g)g.hidden=!america74()||A74.fallback||!['apex','gt'].includes(mode69())
+ const d=$('#drive75');if(d){d.hidden=!apexCircuit76()||A74.fallback;$('#kit75').hidden=d.hidden}const g=$('#wipe74');if(g)g.hidden=!apexCircuit76()||A74.fallback||!['apex','gt'].includes(mode69())
 }
 function settings74(box){
- box.querySelector('small').textContent='GT Apex • USA and USA: Pit Stops on desktop. Other tracks use GT Ultra. Choose High detail for full shadows and lens effects.';
+ box.querySelector('small').textContent='GT Apex / World Tour v76 • All 12 circuits and their pit lanes. Use High detail for full shadows and lens effects.';
  const t=usaMake('button','meter74');t.type='button';
  function status(){t.textContent='Performance monitor   /   '+(A74.readout?'On':'Off');t.setAttribute('aria-pressed',String(A74.readout))}
  t.onclick=()=>{meter74(!A74.readout);status()};status();box.append(t)
@@ -20249,7 +20276,7 @@ addEventListener('usa-presentation-change',()=>{if(usaMode()==='instant')resetDy
 let run75=null,teamPack75=-1,wetPack75=false;
 function seatsPack75(){
  const list=SETUP.seats.map(x=>({...x}));
- if(teamPack75<0||!F68.studio||!america74())return list;
+ if(teamPack75<0||!F68.studio||!apexCircuit76())return list;
  const other=list.find(x=>x.colorIdx===teamPack75);
  if(other)other.colorIdx=list[0].colorIdx;
  list[0].colorIdx=teamPack75;
@@ -20258,7 +20285,7 @@ function seatsPack75(){
 function chase75(el,angle,signal){
  if(!canApex74())return;
  const btn=usaMake('button','','Test drive');btn.type='button';btn.id='drive75';$('#rail74').prepend(btn);
- btn.hidden=!america74();
+ btn.hidden=!apexCircuit76();
  teamPack75=SETUP.seats[0].colorIdx;
  const kit=usaMake('div');kit.id='kit75';kit.hidden=btn.hidden;
  const car=usaMake('select'),demo=usaMake('select');
@@ -20266,7 +20293,7 @@ function chase75(el,angle,signal){
  const names=['Kestrel S1','Tidal Manta','Helio Sol','Verdant R9','Anvil 440','Vesper Arrow','Caldera LS','Mistral GP'];
  names.forEach((name,i)=>car.add(new Option('0'+(i+1)+'  /  '+name,i)));
  car.value=teamPack75;
- for(const [id,title] of [['sprint','Canyon sprint'],['mirror','Live mirrors'],['rain','Wet chase'],['pit','Pit crew']])demo.add(new Option(title,id));
+ for(const [id,title] of [['sprint','Circuit sprint'],['mirror','Live mirrors'],['rain','Wet chase'],['pit','Pit crew']])demo.add(new Option(title,id));
  car.onchange=()=>{
    teamPack75=+car.value;
    if(!apex74())choose69('apex');
@@ -20274,7 +20301,7 @@ function chase75(el,angle,signal){
  };
  kit.append(car,demo);$('#rail74').prepend(kit);
  const ui=usaMake('div');ui.id='speed75';ui.hidden=true;
- ui.innerHTML='<div><small>Red Mesa  &nbsp; / &nbsp;  Test drive</small><b></b><progress max="12" value="0"></progress></div><nav><button type="button">Pause</button><button type="button">Exit ×</button></nav>';
+ ui.innerHTML='<div><small>World Tour  &nbsp; / &nbsp;  Test drive</small><b></b><progress max="12" value="0"></progress></div><nav><button type="button">Pause</button><button type="button">Exit ×</button></nav>';
  el.append(ui);
  const [hold,exit]=ui.querySelectorAll('button');
  hold.onclick=()=>{if(!run75)return;if(run75.t>=12){run75.t=0;A74.extra?.userData.flushSpray75?.();resetDynamics74();GT.captured=false}run75.playing=!run75.playing;hold.textContent=run75.playing?'Pause':'Resume'};
@@ -20287,7 +20314,7 @@ function chase75(el,angle,signal){
   }
  },{capture:true,signal});
  btn.onclick=()=>{
-  if(!america74()||reel72||run75||!F68.studio)return;
+  if(!apexCircuit76()||reel72||run75||!F68.studio)return;
   leaveCompare74();if(!apex74())choose69('apex');
   if(!apex74())return;
   const kind=demo.value;
@@ -20331,13 +20358,15 @@ function driveFrame75(delta){
     return
  }
  const mirror=d.kind==='mirror',wet=d.kind==='rain';
- const u=.0418+.01008*t;
+ const lap76=F68.palette?(d.road76??=drivePath76(k)):null;
+ const u=lap76?lap76.at(t):.0418+.01008*t;
  // Two cars approach in adjacent lanes. Longitudinal overlap happens only
  // across lanes, never between the two rows in the same lane.
  const gap=mirror?-.018+.039*ss(1,10,t):.018-.038*ss(2.5,10.5,t);
  for(let j=0;j<d.list.length;j++){
    const {r}=d.list[j];r.group.visible=j<4;if(j>=4)continue;
-   const a=r.u=u+(mirror?[0,gap,-.018+.004*ss(0,6,t),-.037+.015*ss(2,11,t)]:[0,gap,.027,.039])[j];
+   const offset76=(mirror?[0,gap,-.018+.004*ss(0,6,t),-.037+.015*ss(2,11,t)]:[0,gap,.027,.039])[j];
+   const a=r.u=lap76?lap76.at(t,offset76):u+offset76;
    r.laneVal=S.laneOff*(j%2?-1:1)*(.99-.042*Math.sin(t+j));
    const {p,t:v}=poseAt(a,r.laneVal);
    r.group.position.copy(p);r.group.position.y=roadHeightAt(a)+.095;
@@ -20363,6 +20392,7 @@ function driveFrame75(delta){
  }
  const aspect=c.aspect=Math.max(.3,$('#gl').clientWidth/Math.max(1,$('#gl').clientHeight));
  c.fov=Math.min(83,2*Math.atan(Math.tan(lens*Math.PI/360)*Math.max(1,1.48/aspect))*180/Math.PI);
+ if(lap76)eye=lap76.rig(t,eye,hero.group.position,axis,across);
  c.position.copy(eye);c.lookAt(look);S.cam.look.copy(look);c.updateProjectionMatrix();c.updateMatrixWorld();
  if(dt){USA.time+=dt;animateUSAWorld(dt,USA.time);dressTick(dt)}
  
